@@ -140,6 +140,38 @@
   .page-actions { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding-block: 10px; border-top: 1px solid var(--line); }
   .page-actions .icon-btn { width: 100%; height: 32px; }
   .page-actions .btn { grid-column: 1 / -1; margin-top: 4px; }
+  .lbl-short { display: none; }
+
+  /* Dragging pages into a new order (side strip and Organize pages) */
+  .thumbs, .org-grid { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .thumbs > li, .org-grid > li { position: relative; }
+  li.dragging { z-index: 10; pointer-events: none; }
+  li.dragging > button { background: var(--raised); box-shadow: 0 12px 30px rgb(0 0 0 / .28); opacity: .92; }
+  li.drop-before::before, li.drop-after::after { content: ""; position: absolute; background: var(--accent); border-radius: 2px; pointer-events: none; }
+  .thumbs > li.drop-before::before { left: 6px; right: 6px; top: -9px; height: 3px; }
+  .thumbs > li.drop-after::after { left: 6px; right: 6px; bottom: -9px; height: 3px; }
+  .org-grid > li.drop-before::before { top: 6px; bottom: 6px; left: -9px; width: 3px; }
+  .org-grid > li.drop-after::after { top: 6px; bottom: 6px; right: -9px; width: 3px; }
+
+  /* Organize pages */
+  #pagesDlg { width: min(980px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); overflow: hidden; }
+  #pagesDlg .dlg { height: 100%; gap: 12px; }
+  .org-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .org-bar .org-count { color: var(--muted); font-size: 13px; }
+  .org-bar .spacer { flex: 1; }
+  .org-grid { list-style: none; margin: 0; padding: 10px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px 18px; align-content: start; overflow-y: auto; flex: 1; min-height: 0; touch-action: pan-y; border: 1px solid var(--line); border-radius: 10px; background: var(--desk); }
+  .org-card { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; padding: 10px 6px 8px; border: 2px solid transparent; border-radius: 10px; background: none; cursor: grab; }
+  .org-card:hover { background: var(--panel); }
+  .org-card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .org-card .thumb-num { font-size: 12px; }
+  .org-tick { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); background: var(--raised); display: grid; place-items: center; z-index: 1; }
+  .org-tick svg { width: 13px; height: 13px; stroke-width: 3; opacity: 0; }
+  .org-card[aria-pressed="true"] .org-tick { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .org-card[aria-pressed="true"] .org-tick svg { opacity: 1; }
+  .org-actions { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .org-actions .btn { flex-direction: column; gap: 3px; height: 54px; padding: 0 4px; font-size: 12px; white-space: normal; line-height: 1.15; text-align: center; }
+  .org-actions .btn.danger { color: var(--danger); }
+  .org-actions .btn.danger.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
 
   .viewer { position: relative; overflow: auto; min-width: 0; min-height: 0; touch-action: pan-x pan-y; overscroll-behavior: contain; }
   .column { display: flex; flex-direction: column; align-items: center; gap: 30px; width: max-content; min-width: 100%; box-sizing: border-box; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
@@ -289,9 +321,18 @@
     .thumbs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 6px 2px; gap: 6px; }
     .thumb { padding: 3px; gap: 3px; }
     .thumbs { flex: 1; min-width: 0; }
+    /* One clear, labelled Pages button instead of a row of tiny look-alike icons */
     .page-actions { display: flex; border-top: 0; padding-block: 6px; gap: 0; flex: none; }
-    .page-actions .icon-btn, .page-actions .btn { width: 30px; height: 32px; padding: 0; margin: 0; border-color: transparent; background: transparent; }
-    .page-actions .btn .lbl { display: none; }
+    .page-actions .pa-one { display: none; }
+    #orgBtn { height: 44px; margin: 0; padding: 0 12px; flex-direction: column; gap: 2px; font-size: 11.5px; }
+    #orgBtn .lbl-long { display: none; }
+    #orgBtn .lbl-short { display: inline; }
+    .thumbs > li.drop-before::before { top: 4px; bottom: 4px; left: -5px; right: auto; width: 3px; height: auto; }
+    .thumbs > li.drop-after::after { top: 4px; bottom: 4px; right: -5px; left: auto; width: 3px; height: auto; }
+    #pagesDlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+    #pagesDlg .dlg { height: 100%; padding: max(14px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px)); }
+    .org-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 10px; padding: 10px 8px; }
+    .org-actions { grid-template-columns: repeat(3, 1fr); }
     .btn .b-label-long { display: none; }
     .row2 { grid-template-columns: 1fr; }
     .searchbar input { width: 120px; }
@@ -322,7 +363,8 @@
   @media (max-width: 360px) {
     .pages { flex-wrap: wrap; gap: 0; }
     .thumbs { flex-basis: 100%; padding-bottom: 0; }
-    .page-actions { width: 100%; justify-content: space-between; padding-top: 2px; }
+    .page-actions { width: 100%; justify-content: flex-end; padding-top: 2px; }
+    #orgBtn { flex-direction: row; height: 34px; }
   }
   @media (max-width: 420px) {
     .brand b { display: none; }
@@ -341,15 +383,25 @@
     .toast { bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
     .topbar { padding-block: 6px; }
     .pages-head { padding-block: 6px 4px; }
+    #pagesDlg { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); }
+    #pagesDlg .dlg { padding: 10px 14px 12px; gap: 8px; }
+    #orgTip { display: none; }
+    .org-actions .btn { height: 40px; flex-direction: row; gap: 5px; }
+    .org-grid { padding-block: 6px; }
   }
   @media (max-height: 560px) and (max-width: 1000px) {
     .body { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
     .pages { order: 0; flex-direction: column; align-items: stretch; border-top: 0; border-right: 1px solid var(--line); padding-right: 8px; padding-left: max(8px, env(safe-area-inset-left, 0px)); }
     .thumbs { flex-direction: column; overflow-y: auto; overflow-x: hidden; }
-    .page-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; max-width: none; overflow: visible; padding-block: 6px; }
-    .page-actions .icon-btn, .page-actions .btn { width: 100%; height: 30px; padding: 0; margin: 0; grid-column: auto; border-radius: 6px; }
-    .page-actions .btn { border-color: transparent; background: transparent; }
-    .page-actions .btn .lbl { display: none; }
+    .page-actions { display: flex; padding-block: 6px; }
+    .page-actions .pa-one { display: none; }
+    #orgBtn { width: 100%; margin: 0; padding: 0 6px; }
+    #orgBtn .lbl-long { display: none; }
+    #orgBtn .lbl-short { display: inline; }
+    .thumbs > li.drop-before::before { top: -6px; bottom: auto; left: 6px; right: 6px; width: auto; height: 3px; }
+    .thumbs > li.drop-after::after { bottom: -6px; top: auto; left: 6px; right: 6px; width: auto; height: 3px; }
+    .org-actions { grid-template-columns: repeat(6, 1fr); }
+    .org-actions .btn { height: 44px; }
     .thumbs { gap: 8px; }
     .tools { width: auto; }
     .actions { width: auto; margin-left: auto; gap: 0; }
@@ -384,8 +436,12 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
     <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6M12 17.2v.1"/></symbol>
-    <symbol id="i-rotl" viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 6 17.5"/></symbol>
-    <symbol id="i-rotr" viewBox="0 0 24 24"><path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 18 17.5"/></symbol>
+    <symbol id="i-rotl" viewBox="0 0 24 24"><rect x="10" y="9" width="10" height="12" rx="1.5"/><path d="M3.5 5.5v4h4"/><path d="M4 9.2A8 8 0 0 1 15 4.3"/></symbol>
+    <symbol id="i-rotr" viewBox="0 0 24 24"><rect x="4" y="9" width="10" height="12" rx="1.5"/><path d="M20.5 5.5v4h-4"/><path d="M20 9.2A8 8 0 0 0 9 4.3"/></symbol>
+    <symbol id="i-organize" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="9" rx="1"/><rect x="13.5" y="3.5" width="7" height="9" rx="1"/><path d="M5 18h14M16 15l3 3-3 3"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="3.5" width="11" height="14" rx="1.5"/><path d="M5 7v12a1.5 1.5 0 0 0 1.5 1.5H15"/></symbol>
@@ -496,14 +552,15 @@
       <div class="pages-head"><span class="label">Pages</span><span class="count mono" id="pageCount"></span></div>
       <ol class="thumbs" id="thumbs"></ol>
       <div class="page-actions" aria-label="Current page actions">
-        <button class="icon-btn" id="rotL" type="button" title="Rotate page left" aria-label="Rotate page left"><svg class="i"><use href="#i-rotl"/></svg></button>
-        <button class="icon-btn" id="rotR" type="button" title="Rotate page right" aria-label="Rotate page right"><svg class="i"><use href="#i-rotr"/></svg></button>
-        <button class="icon-btn" id="moveUp" type="button" title="Move page up" aria-label="Move page up"><svg class="i"><use href="#i-up"/></svg></button>
-        <button class="icon-btn" id="moveDown" type="button" title="Move page down" aria-label="Move page down"><svg class="i"><use href="#i-down"/></svg></button>
-        <button class="icon-btn" id="dupPage" type="button" title="Duplicate page" aria-label="Duplicate page"><svg class="i"><use href="#i-dup"/></svg></button>
-        <button class="icon-btn danger" id="delPage" type="button" title="Delete page" aria-label="Delete page"><svg class="i"><use href="#i-trash"/></svg></button>
-        <button class="btn small" id="addBlank" type="button" title="Insert a blank page after this one"><svg class="i"><use href="#i-page"/></svg><span class="lbl">Blank page</span></button>
-        <button class="btn small" id="addPdfBtn" type="button" title="Add pages from another PDF or from images at the end"><svg class="i"><use href="#i-merge"/></svg><span class="lbl">Add pages</span></button>
+        <button class="icon-btn pa-one" id="rotL" type="button" title="Rotate page left" aria-label="Rotate page left"><svg class="i"><use href="#i-rotl"/></svg></button>
+        <button class="icon-btn pa-one" id="rotR" type="button" title="Rotate page right" aria-label="Rotate page right"><svg class="i"><use href="#i-rotr"/></svg></button>
+        <button class="icon-btn pa-one" id="moveUp" type="button" title="Move page up" aria-label="Move page up"><svg class="i"><use href="#i-up"/></svg></button>
+        <button class="icon-btn pa-one" id="moveDown" type="button" title="Move page down" aria-label="Move page down"><svg class="i"><use href="#i-down"/></svg></button>
+        <button class="icon-btn pa-one" id="dupPage" type="button" title="Duplicate page" aria-label="Duplicate page"><svg class="i"><use href="#i-dup"/></svg></button>
+        <button class="icon-btn danger pa-one" id="delPage" type="button" title="Delete page" aria-label="Delete page"><svg class="i"><use href="#i-trash"/></svg></button>
+        <button class="btn small pa-one" id="addBlank" type="button" title="Insert a blank page after this one"><svg class="i"><use href="#i-page"/></svg><span class="lbl">Blank page</span></button>
+        <button class="btn small pa-one" id="addPdfBtn" type="button" title="Add pages from another PDF or from images at the end"><svg class="i"><use href="#i-merge"/></svg><span class="lbl">Add pages</span></button>
+        <button class="btn small" id="orgBtn" type="button" title="See every page: drag to reorder, select several to rotate, duplicate or delete"><svg class="i"><use href="#i-organize"/></svg><span class="lbl-long">Organize pages</span><span class="lbl-short">Pages</span></button>
       </div>
     </aside>
     <div class="viewwrap">
@@ -611,6 +668,37 @@
 </dialog>
 
 <dialog id="taskDlg" aria-labelledby="taskTitle"><div class="dlg"></div></dialog>
+
+<dialog id="pagesDlg" aria-labelledby="pagesTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="pagesTitle">Organize pages</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <p id="orgTip">Click pages to select them. Drag a page to move it.</p>
+    <div class="org-bar">
+      <button class="btn small" type="button" id="orgAll">Select all</button>
+      <span class="org-count" id="orgCount" aria-live="polite"></span>
+      <span class="spacer"></span>
+      <button class="btn small" type="button" id="orgUndo"><svg class="i"><use href="#i-undo"/></svg>Undo</button>
+    </div>
+    <ol class="org-grid" id="orgGrid" aria-label="Pages"></ol>
+    <div class="org-actions">
+      <button class="btn" type="button" id="orgRotL"><svg class="i"><use href="#i-rotl"/></svg>Rotate left</button>
+      <button class="btn" type="button" id="orgRotR"><svg class="i"><use href="#i-rotr"/></svg>Rotate right</button>
+      <button class="btn" type="button" id="orgEarlier"><svg class="i"><use href="#i-left"/></svg>Move earlier</button>
+      <button class="btn" type="button" id="orgLater"><svg class="i"><use href="#i-right"/></svg>Move later</button>
+      <button class="btn" type="button" id="orgDup"><svg class="i"><use href="#i-dup"/></svg>Duplicate</button>
+      <button class="btn danger" type="button" id="orgDel"><svg class="i"><use href="#i-trash"/></svg><span id="orgDelLabel">Delete</span></button>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn small" type="button" id="orgBlank"><svg class="i"><use href="#i-page"/></svg>Blank page</button>
+      <button class="btn small" type="button" id="orgAdd"><svg class="i"><use href="#i-merge"/></svg>Add pages</button>
+      <span class="spacer"></span>
+      <button class="btn primary" type="button" data-close>Done</button>
+    </div>
+  </div>
+</dialog>
 
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fileOpen" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif" multiple hidden>
@@ -1096,6 +1184,7 @@
     let t = thumbs.get(p.id);
     if (t) return t;
     const li = document.createElement("li");
+    li.dataset.page = p.id;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "thumb";
@@ -1139,21 +1228,25 @@
     t.canvas.height = Math.ceil(vp.height);
     await page.render({ canvasContext: t.canvas.getContext("2d"), viewport: vp, annotationMode: FORMS_MODE }).promise;
   }
+  // Fits a page picture (box, with the turned page stage inside) into boxW × boxH.
+  function sizeThumb(p, box, stage, boxW, boxH) {
+    const [dW, dH] = dispSize(p), s = Math.min(boxW / dW, boxH / dH);
+    box.style.width = dW * s + "px";
+    box.style.height = dH * s + "px";
+    Object.assign(stage.style, {
+      width: p.W * s + "px", height: p.H * s + "px",
+      left: ((dW - p.W) * s) / 2 + "px", top: ((dH - p.H) * s) / 2 + "px",
+      transform: p.rot ? `rotate(${p.rot}deg)` : "",
+    });
+  }
   function renderThumbs() {
     const list = $("#thumbs");
     const strip = getComputedStyle($(".pages")).flexDirection === "row";
     const boxW = strip ? 40 : clamp(list.clientWidth - 28, 40, 104), boxH = strip ? 52 : Math.round(boxW * 1.31);
     list.textContent = "";
     S.pages.forEach((p, i) => {
-      const t = thumbEl(p), [dW, dH] = dispSize(p);
-      const s = Math.min(boxW / dW, boxH / dH);
-      t.box.style.width = dW * s + "px";
-      t.box.style.height = dH * s + "px";
-      Object.assign(t.stage.style, {
-        width: p.W * s + "px", height: p.H * s + "px",
-        left: ((dW - p.W) * s) / 2 + "px", top: ((dH - p.H) * s) / 2 + "px",
-        transform: p.rot ? `rotate(${p.rot}deg)` : "",
-      });
+      const t = thumbEl(p);
+      sizeThumb(p, t.box, t.stage, boxW, boxH);
       t.num.textContent = i + 1;
       t.btn.classList.toggle("active", p.id === S.cur);
       t.btn.setAttribute("aria-label", `Page ${i + 1}`);
@@ -1299,7 +1392,9 @@
       $("#cropDone").onclick = () => setTool("select");
       return;
     }
-    h.innerHTML = S.pages.length ? `<p>${tip}</p>` : "<p><strong>No PDF open.</strong> Open a PDF, make one from images, or start with a blank page.</p>";
+    h.innerHTML = S.pages.length ? `<p>${tip}</p>`
+      : S.undo.length ? "<p><strong>No pages left.</strong> Undo brings them back, or open a PDF, make one from images, or start with a blank page.</p>"
+      : "<p><strong>No PDF open.</strong> Open a PDF, make one from images, or start with a blank page.</p>";
   }
   function updateChrome() {
     $("#undoBtn").disabled = !S.undo.length;
@@ -1309,7 +1404,8 @@
     const i = S.pages.findIndex((p) => p.id === S.cur);
     $("#moveUp").disabled = i <= 0;
     $("#moveDown").disabled = i < 0 || i >= S.pages.length - 1;
-    $("#delPage").disabled = S.pages.length <= 1;
+    $("#delPage").disabled = i < 0;
+    $("#orgBtn").disabled = !S.pages.length;
     const open = S.pages.length > 0;
     $("#empty").hidden = open;
     $("#saveBtn").disabled = !open;
@@ -1984,14 +2080,16 @@
 
   /* ---------- pages ---------- */
   function curIndex() { return S.pages.findIndex((p) => p.id === S.cur); }
-  function rotatePage(delta) {
+  // Page operations take a list of page ids: the current page from the side strip, or the pages picked in Organize pages.
+  function rotatePages(ids, delta) {
     commitEditor();
-    const p = pageById(S.cur);
-    if (!p) return;
+    const list = S.pages.filter((p) => ids.includes(p.id));
+    if (!list.length) return;
     checkpoint();
-    p.rot = (p.rot + delta + 360) % 360;
+    for (const p of list) p.rot = (p.rot + delta + 360) % 360;
     renderAll();
   }
+  const rotatePage = (delta) => rotatePages([S.cur], delta);
   function movePage(dir) {
     commitEditor();
     const i = curIndex(), j = i + dir;
@@ -2001,28 +2099,65 @@
     renderAll();
     scrollToPage(S.cur);
   }
-  function deletePage() {
+  // Deleting every page is allowed: the document is then empty, and Undo brings the pages back.
+  function deletePages(ids) {
     commitEditor();
-    const i = curIndex();
-    if (i < 0 || S.pages.length <= 1) return;
+    const gone = new Set(ids), first = S.pages.findIndex((p) => gone.has(p.id));
+    if (first < 0) return;
+    const n = S.pages.filter((p) => gone.has(p.id)).length;
     checkpoint();
-    S.pages.splice(i, 1);
-    S.cur = S.pages[Math.min(i, S.pages.length - 1)].id;
+    S.pages = S.pages.filter((p) => !gone.has(p.id));
+    S.cur = S.pages.length ? S.pages[Math.min(first, S.pages.length - 1)].id : null;
+    if (!S.pages.length) closeSearch();
     renderAll();
-    toast(`Deleted page ${i + 1}. Undo brings it back.`);
+    updateHint();
+    toast(!S.pages.length ? `Deleted all ${n === 1 ? "" : n + " "}page${n === 1 ? "" : "s"}. Undo brings ${n === 1 ? "it" : "them"} back.`
+      : n === 1 ? `Deleted page ${first + 1}. Undo brings it back.` : `Deleted ${n} pages. Undo brings them back.`);
+  }
+  const deletePage = () => deletePages([S.cur]);
+  // Each copy goes straight after its original. Returns the copies' ids.
+  function duplicatePages(ids) {
+    commitEditor();
+    if (!S.pages.some((p) => ids.includes(p.id))) return [];
+    checkpoint();
+    const out = [], copies = [];
+    for (const p of S.pages) {
+      out.push(p);
+      if (!ids.includes(p.id)) continue;
+      const copy = clone(p);
+      copy.id = nid();
+      copy.annots.forEach((a) => { a.id = nid(); });
+      out.push(copy);
+      copies.push(copy.id);
+    }
+    S.pages = out;
+    S.cur = copies[copies.length - 1];
+    renderAll();
+    return copies;
   }
   function duplicatePage() {
+    const [id] = duplicatePages([S.cur]);
+    if (id) scrollToPage(id);
+  }
+  // Moves the pages (kept in their current order) to a slot between pages: 0 is before the first page, n after the last.
+  function movePagesTo(ids, slot) {
+    const moving = new Set(ids), group = S.pages.filter((p) => moving.has(p.id));
+    if (!group.length) return false;
+    const rest = S.pages.filter((p) => !moving.has(p.id));
+    const at = S.pages.slice(0, clamp(slot, 0, S.pages.length)).filter((p) => !moving.has(p.id)).length;
+    rest.splice(at, 0, ...group);
+    if (rest.every((p, i) => p === S.pages[i])) return false;
     commitEditor();
-    const i = curIndex();
-    if (i < 0) return;
     checkpoint();
-    const copy = clone(S.pages[i]);
-    copy.id = nid();
-    copy.annots.forEach((a) => { a.id = nid(); });
-    S.pages.splice(i + 1, 0, copy);
-    S.cur = copy.id;
+    S.pages = rest;
     renderAll();
-    scrollToPage(copy.id);
+    return true;
+  }
+  // One step earlier (-1) or later (+1) for a group of pages, as one block.
+  function stepPages(ids, dir) {
+    const idx = S.pages.map((p, i) => (ids.includes(p.id) ? i : -1)).filter((i) => i >= 0);
+    if (!idx.length) return false;
+    return movePagesTo(ids, dir < 0 ? Math.max(0, idx[0] - 1) : Math.min(S.pages.length, idx[idx.length - 1] + 2));
   }
   function addBlank() {
     commitEditor();
@@ -2035,6 +2170,213 @@
     renderAll();
     scrollToPage(p.id);
   }
+
+
+  /* ---------- drag pages into a new order ---------- */
+  // A mouse drags straight away. A finger presses and holds first, so a quick swipe still scrolls the list.
+  // The click that ends a drag is not a tap on a page, nor on the dialog backdrop it may have ended over.
+  let noClickUntil = 0;
+  document.addEventListener("click", (e) => { if (Date.now() < noClickUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function reorderable(list, { axis, onDrop }) {
+    let st = null;
+    const others = () => [...list.children].filter((li) => li !== st.li);
+    function clearMarks() { list.querySelectorAll(".drop-before, .drop-after").forEach((li) => li.classList.remove("drop-before", "drop-after")); }
+    function finish(drop) {
+      const s = st;
+      st = null;
+      if (!s) return;
+      clearTimeout(s.timer);
+      cancelAnimationFrame(s.raf);
+      if (!s.dragging) return;
+      s.li.classList.remove("dragging");
+      s.li.style.transform = "";
+      clearMarks();
+      noClickUntil = Date.now() + 400;
+      if (drop && s.slot != null) onDrop(+s.li.dataset.page, s.slot);
+    }
+    function begin() {
+      st.dragging = true;
+      st.sl = list.scrollLeft;
+      st.stp = list.scrollTop;
+      st.li.classList.add("dragging");
+      if (st.touch && navigator.vibrate) { try { navigator.vibrate(12); } catch (_) {} }
+      track();
+    }
+    function track() {
+      if (!st || !st.dragging) return;
+      const { x, y } = st.at, ax = axis(), lr = list.getBoundingClientRect();
+      st.li.style.transform = `translate(${x - st.x + list.scrollLeft - st.sl}px, ${y - st.y + list.scrollTop - st.stp}px)`;
+      // The nearest page decides the slot: before it or after it, by which half the pointer is over.
+      let best = null, bd = Infinity;
+      for (const li of others()) {
+        const r = li.getBoundingClientRect(), d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+        if (d < bd) { bd = d; best = { li, r }; }
+      }
+      clearMarks();
+      st.slot = null;
+      if (best) {
+        const all = [...list.children], after = ax === "x" ? x > best.r.left + best.r.width / 2 : y > best.r.top + best.r.height / 2;
+        st.slot = all.indexOf(best.li) + (after ? 1 : 0);
+        best.li.classList.add(after ? "drop-after" : "drop-before");
+      }
+      // Near an edge, scroll the list so pages further along can be reached.
+      const edge = 44, sp = (v, a, b) => (v < a + edge ? -Math.ceil((a + edge - v) / 4) : v > b - edge ? Math.ceil((v - (b - edge)) / 4) : 0);
+      const dx = ax === "x" ? sp(x, lr.left, lr.right) : 0, dy = ax === "y" ? sp(y, lr.top, lr.bottom) : 0;
+      if (dx || dy) { list.scrollLeft += dx; list.scrollTop += dy; }
+      st.raf = (dx || dy) ? requestAnimationFrame(track) : 0;
+    }
+    list.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const li = e.target.closest("li[data-page]");
+      if (!li || li.parentElement !== list || st) return;
+      st = { li, x: e.clientX, y: e.clientY, at: { x: e.clientX, y: e.clientY }, pid: e.pointerId, touch: e.pointerType !== "mouse", dragging: false, slot: null, timer: 0, raf: 0 };
+      if (st.touch) st.timer = setTimeout(() => { if (st && !st.dragging) begin(); }, 380);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!st || e.pointerId !== st.pid) return;
+      st.at = { x: e.clientX, y: e.clientY };
+      if (!st.dragging) {
+        const moved = Math.hypot(e.clientX - st.x, e.clientY - st.y);
+        if (st.touch) { if (moved > 8) finish(false); return; } // the finger moved before the hold: it's a scroll
+        if (moved < 5) return;
+        begin();
+      }
+      if (!st.raf) track();
+    });
+    window.addEventListener("pointerup", (e) => { if (st && e.pointerId === st.pid) finish(true); });
+    window.addEventListener("pointercancel", (e) => { if (st && e.pointerId === st.pid) finish(false); });
+    // While a page is held, the finger moves it instead of scrolling the list.
+    list.addEventListener("touchmove", (e) => { if (st && st.dragging && e.cancelable) e.preventDefault(); }, { passive: false });
+    list.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+  reorderable($("#thumbs"), {
+    axis: () => (getComputedStyle($("#thumbs")).flexDirection === "row" ? "x" : "y"),
+    onDrop: (id, slot) => { if (movePagesTo([id], slot)) { setCurrent(id); toast(`Moved to page ${S.pages.findIndex((p) => p.id === id) + 1}.`); } },
+  });
+
+  /* ---------- Organize pages ---------- */
+  const org = { sel: new Set(), armed: 0 };
+  const orgIds = () => S.pages.filter((p) => org.sel.has(p.id)).map((p) => p.id);
+  function openOrganizer() {
+    commitEditor();
+    if (!S.pages.length) return;
+    org.sel = new Set(S.cur != null ? [S.cur] : []);
+    $("#orgTip").textContent = coarse()
+      ? "Tap pages to select them. To move a page, press and hold it, then drag."
+      : "Click pages to select them. Drag a page to move it.";
+    renderOrganizer();
+    $("#pagesDlg").showModal();
+  }
+  function renderOrganizer() {
+    const grid = $("#orgGrid"), keepScroll = grid.scrollTop;
+    for (const id of [...org.sel]) if (!pageById(id)) org.sel.delete(id);
+    const narrow = window.innerWidth <= 760, boxW = narrow ? 84 : 104, boxH = narrow ? 110 : 136;
+    grid.textContent = "";
+    S.pages.forEach((p, i) => {
+      const li = document.createElement("li");
+      li.dataset.page = p.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "org-card";
+      btn.setAttribute("aria-pressed", String(org.sel.has(p.id)));
+      btn.setAttribute("aria-label", `Page ${i + 1}`);
+      const tick = document.createElement("span");
+      tick.className = "org-tick";
+      tick.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg>';
+      const box = document.createElement("div"), stage = document.createElement("div"), c = document.createElement("canvas");
+      box.className = "thumb-box";
+      stage.className = "thumb-stage";
+      const t = thumbEl(p), hl = t.hl.cloneNode(true), marks = t.svg.cloneNode(true);
+      stage.append(c, hl, marks);
+      box.append(stage);
+      sizeThumb(p, box, stage, boxW, boxH);
+      // Reuse the side strip's picture of the page; it may still be drawing, so copy it again when it's done.
+      const copy = () => { if (t.canvas.width) { c.width = t.canvas.width; c.height = t.canvas.height; c.getContext("2d").drawImage(t.canvas, 0, 0); } };
+      copy();
+      if (!t.canvas.width) thumbQueue.then(copy);
+      const num = document.createElement("span");
+      num.className = "thumb-num";
+      num.textContent = i + 1;
+      btn.append(tick, box, num);
+      btn.addEventListener("click", () => {
+        org.sel.has(p.id) ? org.sel.delete(p.id) : org.sel.add(p.id);
+        btn.setAttribute("aria-pressed", String(org.sel.has(p.id)));
+        updateOrganizer();
+      });
+      li.append(btn);
+      grid.append(li);
+    });
+    grid.scrollTop = keepScroll;
+    updateOrganizer();
+  }
+  function updateOrganizer() {
+    const n = org.sel.size, total = S.pages.length, ids = orgIds();
+    $("#orgCount").textContent = `${n} of ${total} page${total === 1 ? "" : "s"} selected`;
+    $("#orgAll").textContent = n === total && total ? "Select none" : "Select all";
+    for (const id of ["orgRotL", "orgRotR", "orgDup", "orgDel"]) $("#" + id).disabled = !n;
+    const idx = ids.map((id) => S.pages.findIndex((p) => p.id === id));
+    // Moving is possible unless the selection is already a block at that end.
+    $("#orgEarlier").disabled = !n || idx.every((v, k) => v === k);
+    $("#orgLater").disabled = !n || idx.every((v, k) => v === total - n + k);
+    $("#orgUndo").disabled = !S.undo.length;
+    disarmDelete();
+  }
+  function disarmDelete() {
+    clearTimeout(org.armed);
+    org.armed = 0;
+    $("#orgDel").classList.remove("armed");
+    const n = org.sel.size;
+    $("#orgDelLabel").textContent = n && n === S.pages.length ? "Delete all" : n > 1 ? `Delete ${n}` : "Delete";
+  }
+  function afterOrgChange() { renderOrganizer(); }
+  $("#orgBtn").addEventListener("click", openOrganizer);
+  $("#orgAll").addEventListener("click", () => {
+    org.sel = org.sel.size === S.pages.length ? new Set() : new Set(S.pages.map((p) => p.id));
+    renderOrganizer();
+  });
+  $("#orgRotL").addEventListener("click", () => { rotatePages(orgIds(), -90); afterOrgChange(); });
+  $("#orgRotR").addEventListener("click", () => { rotatePages(orgIds(), 90); afterOrgChange(); });
+  $("#orgEarlier").addEventListener("click", () => { stepPages(orgIds(), -1); afterOrgChange(); });
+  $("#orgLater").addEventListener("click", () => { stepPages(orgIds(), 1); afterOrgChange(); });
+  $("#orgDup").addEventListener("click", () => { org.sel = new Set(duplicatePages(orgIds())); afterOrgChange(); });
+  $("#orgDel").addEventListener("click", () => {
+    const ids = orgIds();
+    if (!ids.length) return;
+    // Emptying the whole document takes a second tap.
+    if (ids.length === S.pages.length && !org.armed) {
+      $("#orgDel").classList.add("armed");
+      $("#orgDelLabel").textContent = "Tap again to delete all";
+      org.armed = setTimeout(disarmDelete, 3500);
+      return;
+    }
+    deletePages(ids);
+    org.sel.clear();
+    if (!S.pages.length) { $("#pagesDlg").close(); return; }
+    afterOrgChange();
+  });
+  $("#orgUndo").addEventListener("click", () => { undo(); if (!S.pages.length) { $("#pagesDlg").close(); return; } afterOrgChange(); });
+  $("#orgBlank").addEventListener("click", () => {
+    const ids = orgIds();
+    if (ids.length) S.cur = ids[ids.length - 1];
+    addBlank();
+    org.sel = new Set([S.cur]);
+    afterOrgChange();
+  });
+  $("#orgAdd").addEventListener("click", () => $("#fileAdd").click());
+  $("#pagesDlg").addEventListener("close", () => {
+    clearTimeout(org.armed);
+    const first = orgIds()[0];
+    if (first != null) { setCurrent(first); scrollToPage(first); }
+  });
+  reorderable($("#orgGrid"), {
+    axis: () => "x",
+    onDrop: (id, slot) => {
+      // Dragging one of several selected pages moves the whole selection together.
+      const ids = org.sel.has(id) && org.sel.size > 1 ? orgIds() : [id];
+      if (movePagesTo(ids, slot) && !org.sel.has(id)) org.sel = new Set([id]);
+      afterOrgChange();
+    },
+  });
 
   /* ---------- loading ---------- */
   const parsePdf = (bytes) => pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
@@ -2225,6 +2567,7 @@
     S.cur = added[0].id;
     renderAll();
     scrollToPage(added[0].id);
+    if ($("#pagesDlg").open) { org.sel = new Set(added.map((p) => p.id)); renderOrganizer(); }
     toast(`Added ${added.length} page${added.length === 1 ? "" : "s"}`);
   }
 
@@ -3441,10 +3784,11 @@
   $("#emptyImages").addEventListener("click", () => $("#fileImages").click());
   $("#emptyBlank").addEventListener("click", () => {
     if (!S.name) S.name = "untitled.pdf";
-    addBlank();
     // A fresh document starts clean: nothing to undo, nothing unsaved, sized to the screen.
-    S.undo = [];
-    S.dirty = false;
+    // After every page was deleted, though, the history stays so Undo can still bring them back.
+    const fresh = !S.undo.length;
+    addBlank();
+    if (fresh) { S.undo = []; S.dirty = false; }
     fitWidth();
     updateChrome();
     updateHint();

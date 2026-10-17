@@ -55,7 +55,8 @@
   button, select, input, textarea { font: inherit; color: inherit; }
   .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-  .app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+  /* dvh follows the phone's visible area as its browser bars come and go. Pinching the toolbar must not zoom the whole app. */
+  .app { height: 100%; height: 100dvh; touch-action: pan-x pan-y; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
   .app > * { min-width: 0; }
   .topbar { grid-row: 1; } .toolbar { grid-row: 2; } .hint { grid-row: 3; } .body { grid-row: 4; } .status { grid-row: 5; }
   .bar {
@@ -148,7 +149,9 @@
   .sheet canvas.paper { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .sheet svg.hl { mix-blend-mode: multiply; pointer-events: none; }
-  .sheet svg.marks { touch-action: none; -webkit-user-select: none; user-select: none; }
+  /* A finger scrolls the page natively in Select, Text and Edit text (dragging a mark is claimed in script); drawing tools keep the finger. */
+  .sheet svg.marks { touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; }
+  .column:is([data-tool="draw"], [data-tool="shape"], [data-tool="highlight"], [data-tool="whiteout"], [data-tool="move"], [data-tool="crop"]) svg.marks { touch-action: none; }
   .column[data-tool="text"] svg.marks, .column[data-tool="edit"] svg.marks { cursor: text; }
   .column[data-tool="move"] svg.marks { cursor: crosshair; }
   .column[data-tool="draw"] svg.marks, .column[data-tool="highlight"] svg.marks, .column[data-tool="whiteout"] svg.marks, .column[data-tool="shape"] svg.marks { cursor: crosshair; }
@@ -243,7 +246,7 @@
   svg .crop-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; pointer-events: none; }
 
   /* Form fields drawn over the page */
-  .form-layer { position: absolute; inset: 0; pointer-events: none; }
+  .form-layer { position: absolute; inset: 0; pointer-events: none; color-scheme: light; }
   .form-layer > * {
     position: absolute; box-sizing: border-box; margin: 0; padding: 0 3px; border: 1px solid rgb(42 91 215 / .45); border-radius: 2px;
     background: rgb(226 233 251 / .55); color: #10182a; font-family: Helvetica, Arial, sans-serif; font-size: calc(var(--fs, 10) * var(--z, 1) * 1px); pointer-events: auto;
@@ -294,6 +297,18 @@
     .searchbar input { width: 120px; }
     .menu { position: fixed; left: 12px; right: 12px; top: 56px; min-width: 0; max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); }
     .toolbar { gap: 4px; }
+    /* Tool options sit on one line: the dropdowns name themselves, and anything extra scrolls sideways */
+    .props { width: 100%; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+    .props::-webkit-scrollbar { display: none; }
+    .props .group { gap: 4px; }
+    .props .group > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .props select { height: 32px; padding: 0 2px; }
+    .swatch { width: 25px; height: 25px; }
+    .custom-color { width: 28px; height: 28px; }
+    .hint { flex-wrap: wrap; row-gap: 6px; }
+    .hint p { flex: 1 1 100%; }
+    .hint .hint-actions { margin-left: 0; flex-wrap: wrap; }
+    .toast { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
     .tools { width: 100%; justify-content: space-between; }
     .tool { padding: 0 6px; }
     .actions { margin-left: 0; width: 100%; gap: 0; justify-content: space-between; }
@@ -305,12 +320,12 @@
     .hint p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   }
   @media (max-width: 360px) {
-    .brand b { display: none; }
     .pages { flex-wrap: wrap; gap: 0; }
     .thumbs { flex-basis: 100%; padding-bottom: 0; }
     .page-actions { width: 100%; justify-content: space-between; padding-top: 2px; }
   }
   @media (max-width: 420px) {
+    .brand b { display: none; }
     .btn .b-label { display: none; }
     .actions .icon-btn { width: 30px; }
     .zoom-label { min-width: 40px; }
@@ -321,7 +336,9 @@
   }
   /* Short screens, such as phones held sideways: give the pages the room */
   @media (max-height: 560px) {
-    .hint { display: none; }
+    /* Tips give way to the page, but a hint carrying buttons (crop, open confirmation) must stay reachable */
+    .hint:not(.has-actions) { display: none; }
+    .toast { bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
     .topbar { padding-block: 6px; }
     .pages-head { padding-block: 6px 4px; }
   }
@@ -340,6 +357,8 @@
     .tool { padding: 0 6px; }
     #zoomFit, #helpBtn { display: none; }
   }
+  /* Keyboard shortcuts mean nothing on a touch screen */
+  @media (hover: none) and (pointer: coarse) { .menu small.kbd { display: none; } }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 </style>
 
@@ -403,18 +422,18 @@
       <div class="menu-wrap">
         <button class="btn" id="toolsBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsMenu"><svg class="i"><use href="#i-tools"/></svg><span class="b-label">Tools</span></button>
         <div class="menu" id="toolsMenu" role="menu" hidden>
-          <button role="menuitem" type="button" data-task="search"><svg class="i"><use href="#i-search"/></svg><span>Search text<small>Ctrl+F</small></span></button>
+          <button role="menuitem" type="button" data-task="search"><svg class="i"><use href="#i-search"/></svg><span>Search text<small class="kbd">Ctrl+F</small></span></button>
           <button role="menuitem" type="button" data-task="word"><svg class="i"><use href="#i-word"/></svg><span>Convert to Word<small>Editable .docx</small></span></button>
           <button role="menuitem" type="button" data-task="compress"><svg class="i"><use href="#i-compress"/></svg><span>Compress PDF<small>Make the file smaller</small></span></button>
           <button role="menuitem" type="button" data-task="images"><svg class="i"><use href="#i-photo"/></svg><span>Save as images<small>PNG or JPG</small></span></button>
           <button role="menuitem" type="button" data-task="split"><svg class="i"><use href="#i-split"/></svg><span>Split or extract pages</span></button>
           <button role="menuitem" type="button" data-task="numbers"><svg class="i"><use href="#i-hash"/></svg><span>Page numbers, header, footer</span></button>
           <button role="menuitem" type="button" data-task="watermark"><svg class="i"><use href="#i-stamp"/></svg><span>Watermark</span></button>
-          <button role="menuitem" type="button" data-task="crop"><svg class="i"><use href="#i-crop"/></svg><span>Crop pages<small>C</small></span></button>
+          <button role="menuitem" type="button" data-task="crop"><svg class="i"><use href="#i-crop"/></svg><span>Crop pages<small class="kbd">C</small></span></button>
           <button role="menuitem" type="button" data-task="ocr"><svg class="i"><use href="#i-scan"/></svg><span>Read scanned text (OCR)</span></button>
           <button role="menuitem" type="button" data-task="secure"><svg class="i"><use href="#i-lock"/></svg><span>Secure save<small>Remove covered content for good</small></span></button>
           <button role="menuitem" type="button" data-task="fromImages"><svg class="i"><use href="#i-images"/></svg><span>New PDF from images</span></button>
-          <button role="menuitem" type="button" data-task="help"><svg class="i"><use href="#i-help"/></svg><span>Help and shortcuts<small>?</small></span></button>
+          <button role="menuitem" type="button" data-task="help"><svg class="i"><use href="#i-help"/></svg><span>Help and shortcuts<small class="kbd">?</small></span></button>
         </div>
       </div>
       <button class="btn" id="openBtn" type="button"><svg class="i"><use href="#i-open"/></svg><span>Open<span class="b-label-long"> PDF</span></span></button>
@@ -655,7 +674,8 @@
   };
   const els = new Map();
   const thumbs = new Map();
-  const touches = new Map();
+  // Fingers on the screen right now, so a second finger never starts a tool action of its own.
+  const fingers = new Set();
 
   /* ---------- small helpers ---------- */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -836,6 +856,19 @@
   let lastPointer = "";
   const coarse = () => lastPointer === "touch" || lastPointer === "pen" || (!lastPointer && matchMedia("(pointer: coarse)").matches);
   window.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; }, true);
+  // When the input switches between mouse and finger, reword the tip once the current tap has finished.
+  let hintedFor = "";
+  window.addEventListener("pointerup", () => { if (coarse() !== (hintedFor === "touch")) setTimeout(() => { if (!S.pendingOpen) updateHint(); }, 0); }, true);
+  // Tips written for a mouse and keyboard, reworded for fingers.
+  function forTouch(s) {
+    if (!coarse()) return s;
+    return s
+      .replace(/ Arrow keys nudge by 1 pt\./, "")
+      .replace(/, or press Delete to put it back/, ", or tap the bin to put it back")
+      .replace(/ Press Esc or click away to finish\./, " Tap Select when you're done.")
+      .replace(/Hover over the PDF's own text to see what you can edit, then click it\./, "Tap any of the PDF's own text.")
+      .replace(/\bClick\b/g, "Tap").replace(/\bclick\b/g, "tap");
+  }
   function selMarkup(a) {
     const b = bbox(a), pad = 3 / S.zoom, hs = (coarse() ? 22 : 12) / S.zoom, hit = (coarse() ? 44 : 20) / S.zoom;
     let s = `<rect class="sel" vector-effect="non-scaling-stroke" x="${b.x - pad}" y="${b.y - pad}" width="${b.w + 2 * pad}" height="${b.h + 2 * pad}"/>`;
@@ -965,6 +998,16 @@
     fig.append(wrap, cap);
     const id = p.id;
     svg.addEventListener("pointerdown", (e) => onPointerDown(e, id));
+    // Paper scrolls under a finger, but a finger on a mark (or its handle) drags the mark instead.
+    svg.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || !(S.tool === "select" || S.tool === "edit")) return;
+      const hit = e.target.closest && e.target.closest("[data-id],[data-handle]");
+      if (!hit || !svg.contains(hit) || hit === svg) return;
+      const pg = pageById(id), a = pg && pg.annots.find((x) => x.id === +(hit.dataset.id || hit.dataset.handle));
+      // In Edit text a tap on text opens it for typing, so that stays a plain tap.
+      if (S.tool === "edit" && a && a.type === "text" && !hit.dataset.handle) return;
+      e.preventDefault();
+    }, { passive: false });
     // Stop the click from pulling focus away from a text box opened on pointerdown.
     svg.addEventListener("mousedown", (e) => e.preventDefault());
     svg.addEventListener("dblclick", (e) => onDoubleClick(e, id));
@@ -1228,21 +1271,28 @@
     $("#colorCustom").value = color;
     document.querySelectorAll("#grpHl .swatch").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.color === hl)));
   }
+  // The tool options row and the tip line come and go, which moves the viewer; scroll by the same amount so the page stays put under the finger.
+  let viewerTop = null;
+  function steadyViewer() {
+    const v = $("#viewer"), top = v.getBoundingClientRect().top;
+    if (viewerTop != null && top !== viewerTop && S.pages.length) v.scrollTop += top - viewerTop;
+    viewerTop = top;
+  }
   function updateHint() {
     const h = $("#hint");
     if (S.pendingOpen) {
-      h.className = "bar hint confirm";
+      h.className = "bar hint confirm has-actions";
       h.innerHTML = `<p>Opening <strong>${esc(S.pendingOpen.name)}</strong> replaces this document and discards your unsaved edits.</p>` +
         `<span class="hint-actions"><button class="btn small" type="button" id="cancelOpen">Keep editing</button><button class="btn small primary" type="button" id="confirmOpen">Open anyway</button></span>`;
-      h.style.display = "flex";
       $("#cancelOpen").onclick = () => { S.pendingOpen = null; updateHint(); };
       $("#confirmOpen").onclick = () => { const job = S.pendingOpen; S.pendingOpen = null; S.dirty = false; job.run(); };
       return;
     }
-    h.style.display = "";
     h.className = "bar hint";
-    const tip = HINTS[S.tool] || HINTS.select;
+    hintedFor = coarse() ? "touch" : "mouse";
+    const tip = forTouch(HINTS[S.tool] || HINTS.select);
     if (S.tool === "crop") {
+      h.className = "bar hint has-actions";
       h.innerHTML = `<p>${tip}</p><span class="hint-actions"><button class="btn small" type="button" id="cropAll">Use on all pages</button><button class="btn small" type="button" id="cropClear">Remove crop</button><button class="btn small primary" type="button" id="cropDone">Done</button></span>`;
       $("#cropAll").onclick = cropAllPages;
       $("#cropClear").onclick = clearCrop;
@@ -1268,6 +1318,7 @@
     $("#docName").innerHTML = esc(S.name) + (S.dirty ? '<span class="dot" title="Unsaved edits"></span>' : "");
     updateStatus();
     updateProps();
+    steadyViewer();
   }
 
   /* ---------- tools ---------- */
@@ -1283,6 +1334,7 @@
     $("#column").dataset.tool = t;
     updateHint();
     updateProps();
+    steadyViewer();
   }
   function select(pid, id) {
     const prev = S.sel;
@@ -1297,8 +1349,8 @@
     const p = pageById(pid);
     if (!p) return;
     if (e.pointerType === "touch") {
-      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (touches.size >= 2) { e.preventDefault(); startPinch(); return; }
+      // A second finger means a pinch is starting: drop whatever the first finger began.
+      if (S.gesture || fingers.size > 1) { cancelDrag(); return; }
     } else if (e.button !== 0) return;
     if (S.gesture) return;
     if (S.editing) commitEditor();
@@ -1326,11 +1378,8 @@
     if (t === "select") {
       if (a) {
         select(pid, a.id);
-        startDrag(e, { mode: "move", p, a, start: pt, orig: clone(a), snap: snapshot() });
-      } else {
-        select(null);
-        if (e.pointerType !== "mouse") startDrag(e, { mode: "pan", p, last: [e.clientX, e.clientY] });
-      }
+        startDrag(e, { mode: "move", p, a, start: pt, orig: clone(a), snap: snapshot(), touch: e.pointerType !== "mouse" });
+      } else select(null); // a finger on empty paper scrolls the page natively
       return;
     }
     if (t === "text") {
@@ -1362,6 +1411,7 @@
     if (a && a.type === "text") openEditor(p, a);
   }
   function startDrag(e, d) {
+    d.pointerId = e.pointerId;
     S.drag = d;
     // Capture on the stable layer: marks under the pointer are rebuilt while dragging.
     try { els.get(d.p.id).svg.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1383,38 +1433,49 @@
     updateChrome();
   }
 
-  /* touch: pinch to zoom */
-  const tdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const tmid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  function startPinch() {
+  /* touch: pinch to zoom. Touch events keep arriving while the browser scrolls, so a pinch works wherever the fingers land. */
+  const tdist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const tmid = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+  function startPinch(a, b) {
     cancelDrag();
-    commitEditor();
-    const [a, b] = [...touches.values()];
     S.gesture = { d0: Math.max(10, tdist(a, b)), z0: S.zoom, mid: tmid(a, b) };
   }
-  function updatePinch() {
-    const g = S.gesture, [a, b] = [...touches.values()];
-    if (!a || !b) return;
-    const mid = tmid(a, b), v = $("#viewer");
+  function updatePinch(a, b) {
+    const g = S.gesture, mid = tmid(a, b), v = $("#viewer");
     setZoom(g.z0 * (tdist(a, b) / g.d0), { anchor: mid, render: false });
     v.scrollLeft -= mid.x - g.mid.x;
     v.scrollTop -= mid.y - g.mid.y;
     g.mid = mid;
   }
+  $("#viewer").addEventListener("touchstart", (e) => {
+    if (e.touches.length < 2) return;
+    e.preventDefault();
+    if (!S.gesture) startPinch(e.touches[0], e.touches[1]);
+  }, { passive: false });
+  $("#viewer").addEventListener("touchmove", (e) => {
+    if (!S.gesture || e.touches.length < 2) return;
+    if (e.cancelable) e.preventDefault();
+    updatePinch(e.touches[0], e.touches[1]);
+  }, { passive: false });
+  function endPinch(e) {
+    if (!S.gesture) return;
+    if (e.touches.length >= 2) { S.gesture = { d0: Math.max(10, tdist(e.touches[0], e.touches[1])), z0: S.zoom, mid: tmid(e.touches[0], e.touches[1]) }; return; }
+    S.gesture = null;
+    scheduleRender(0);
+  }
+  $("#viewer").addEventListener("touchend", endPinch);
+  $("#viewer").addEventListener("touchcancel", endPinch);
+  // Safari's own page zoom gesture would scale the whole app.
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
+  window.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") fingers.add(e.pointerId); }, true);
+  for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, (e) => fingers.delete(e.pointerId), true);
 
   window.addEventListener("pointermove", (e) => {
-    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (S.gesture) { if (touches.size >= 2) updatePinch(); return; }
+    if (S.gesture) return;
     const d = S.drag;
-    if (!d) return;
-    if (d.mode === "tap" && !d.panning && Math.hypot(e.clientX - d.start0[0], e.clientY - d.start0[1]) > 10) d.panning = true;
-    if (d.mode === "pan" || (d.mode === "tap" && d.panning)) {
-      const v = $("#viewer");
-      v.scrollLeft -= e.clientX - d.last[0];
-      v.scrollTop -= e.clientY - d.last[1];
-      d.last = [e.clientX, e.clientY];
-      return;
-    }
+    if (!d || e.pointerId !== d.pointerId) return;
+    // A tap that travels is the browser scrolling the page, not a tap.
+    if (d.mode === "tap") { if (Math.hypot(e.clientX - d.start0[0], e.clientY - d.start0[1]) > 10) d.panning = true; return; }
     const pt = toBase(e, d.p);
     if (d.mode === "move" || d.mode === "resize") {
       const dx = pt[0] - d.start[0], dy = pt[1] - d.start[1];
@@ -1434,17 +1495,11 @@
     }
     scheduleDraw(d.p);
   });
+  let lastTap = null;
   function endDrag(e) {
-    if (e && touches.has(e.pointerId)) {
-      touches.delete(e.pointerId);
-      if (S.gesture) {
-        if (touches.size < 2) { S.gesture = null; scheduleRender(0); }
-        S.drag = null;
-        return;
-      }
-    }
+    if (S.gesture) { S.drag = null; return; }
     const d = S.drag;
-    if (!d) return;
+    if (!d || (e && e.pointerId !== d.pointerId)) return;
     S.drag = null;
     if (d.mode === "tap") {
       if (d.panning || (e && e.type === "pointercancel")) return;
@@ -1455,6 +1510,12 @@
       else if (d.tool === "text") openEditor(d.p, null, d.pt);
       else editPdfTextAt(d.p.id, d.pt).finally(releaseKeyboard);
       return;
+    }
+    // Two quick taps on text in Select open it for typing, as a double-click does with a mouse.
+    if (d.mode === "move" && d.touch && !d.moved && d.a.type === "text") {
+      const now = Date.now();
+      if (lastTap && lastTap.id === d.a.id && now - lastTap.t < 450) { lastTap = null; openEditor(d.p, d.a); return; }
+      lastTap = { id: d.a.id, t: now };
     }
     if (d.mode === "box") {
       const x = Math.min(d.start[0], d.cur[0]), y = Math.min(d.start[1], d.cur[1]);
@@ -1653,13 +1714,21 @@
   }
   const dist = (d, i, c) => Math.max(Math.abs(d[i] - c[0]), Math.abs(d[i + 1] - c[1]), Math.abs(d[i + 2] - c[2]));
 
+  // Runs being turned into text layers right now: a second tap while the first is still working must not make a copy.
+  const converting = new Set();
   async function editPdfTextAt(pid, pt) {
     const p = pageById(pid);
     if (!p) return;
     if (p.src < 0) { toast("This page has no PDF text. Use Text to add some."); return; }
     await textRuns(p);
     const r = runAt(p, pt);
-    if (!r) { toast("No PDF text there. Click directly on a word, or use Text to add new text."); return; }
+    if (!r) { toast(forTouch("No PDF text there. Click directly on a word, or use Text to add new text.")); return; }
+    if (converting.has(r.key)) return;
+    converting.add(r.key);
+    try { await convertRun(pid, r); } finally { converting.delete(r.key); }
+  }
+  async function convertRun(pid, r) {
+    let p = pageById(pid);
     setHover(null);
     // Sample the real colours from a sharp render of just this line.
     const pad = Math.max(1.5, r.size * 0.12);
@@ -1680,7 +1749,9 @@
       font = (fo && fo.isMonospace) || /courier|mono|consol/i.test(name) ? "Courier"
         : (fo && fo.isSerifFont) || /times|serif|roman|georgia|garamond|cambria|minion|book/i.test(name.replace(/sans-?serif/ig, "")) ? "Times" : "Helvetica";
     } catch (_) {}
-    if (!pageById(pid)) return;
+    // Undo or a page change may have swapped the page object while the line was being sampled.
+    p = pageById(pid);
+    if (!p || (p.converted || []).includes(r.key)) return;
     checkpoint();
     p.converted = [...(p.converted || []), r.key];
     const cover = { id: nid(), type: "whiteout", color: bg, x: r1(box.x + pad / 2), y: r1(box.y + pad / 2), w: r1(box.w - pad), h: r1(box.h - pad) };
@@ -1712,15 +1783,16 @@
       }
       g.putImageData(img, 0, 0);
     }
-    if (!pageById(pid)) return;
+    const live = pageById(pid);
+    if (!live) return;
     checkpoint();
     const key = registerImage(c.toDataURL("image/png"));
     const cover = { id: nid(), type: "whiteout", color: bg, x: r1(x), y: r1(y), w: r1(w), h: r1(h) };
     const a = { id: nid(), type: "image", img: key, x: r1(x), y: r1(y), w: r1(w), h: r1(h) };
-    p.annots.push(cover, a);
+    live.annots.push(cover, a);
     setTool("select");
     select(pid, a.id);
-    toast("Lifted. Drag it anywhere, resize it from the corner, or press Delete to put it back.");
+    toast(forTouch("Lifted. Drag it anywhere, resize it from the corner, or press Delete to put it back."));
   }
 
   const kbProxy = document.createElement("textarea");
@@ -1752,6 +1824,8 @@
     const focusEnd = () => { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); };
     focusEnd();
     requestAnimationFrame(() => { if (S.editing && S.editing.ta === ta && document.activeElement !== ta) focusEnd(); });
+    // Once a phone keyboard has slid up, make sure it isn't covering the text box.
+    if (coarse()) setTimeout(() => { if (S.editing && S.editing.ta === ta) revealEditor(); }, 400);
     ta.addEventListener("input", sizeEditor);
     ta.addEventListener("keydown", (e) => {
       e.stopPropagation();
@@ -2209,13 +2283,27 @@
 
   const SIG_KEY = "bluepencil.signature";
   const sig = { canvas: $("#sigCanvas"), drawing: false, dirty: false, color: "#172033", last: null, mid: null };
-  function sizeSigCanvas() {
+  // keep: the pad changed size (a phone turned sideways), so carry the strokes over instead of clearing them.
+  function sizeSigCanvas(keep) {
     const c = sig.canvas, r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
-    c.width = Math.max(1, Math.round(r.width * dpr));
-    c.height = Math.max(1, Math.round(r.height * dpr));
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    let old = null;
+    if (keep === true) {
+      if (w === c.width && h === c.height) return;
+      if (sig.dirty) { old = document.createElement("canvas"); old.width = c.width; old.height = c.height; old.getContext("2d").drawImage(c, 0, 0); }
+    }
+    sig.drawing = false;
+    c.width = w;
+    c.height = h;
     const g = c.getContext("2d");
+    if (old) {
+      // Scale the drawing to fit the new pad without stretching it.
+      const s = Math.min(w / old.width, h / old.height);
+      g.drawImage(old, (w - old.width * s) / 2, (h - old.height * s) / 2, old.width * s, old.height * s);
+    }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.lineCap = g.lineJoin = "round";
+    if (old) return;
     sig.dirty = false;
     $("#sigPlace").disabled = true;
   }
@@ -2227,7 +2315,7 @@
   function sigPoint(e) { const r = sig.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   sig.canvas.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    sig.canvas.setPointerCapture(e.pointerId);
+    try { sig.canvas.setPointerCapture(e.pointerId); } catch (_) {}
     sig.drawing = true;
     sig.last = sig.mid = sigPoint(e);
     const g = sig.canvas.getContext("2d");
@@ -3351,7 +3439,16 @@
   }));
   $("#emptyOpen").addEventListener("click", () => $("#fileOpen").click());
   $("#emptyImages").addEventListener("click", () => $("#fileImages").click());
-  $("#emptyBlank").addEventListener("click", () => { if (!S.name) S.name = "untitled.pdf"; addBlank(); S.dirty = false; updateChrome(); });
+  $("#emptyBlank").addEventListener("click", () => {
+    if (!S.name) S.name = "untitled.pdf";
+    addBlank();
+    // A fresh document starts clean: nothing to undo, nothing unsaved, sized to the screen.
+    S.undo = [];
+    S.dirty = false;
+    fitWidth();
+    updateChrome();
+    updateHint();
+  });
 
   // Search bar
   $("#searchInput").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 220); });
@@ -3432,14 +3529,42 @@
     e.returnValue = "";
   });
 
-  let resizeTimer;
+  // When a tool's option row appears or goes away the viewer moves; scroll by the same amount so the page stays put under the finger.
+  new ResizeObserver(steadyViewer).observe($("#viewer"));
+  // A phone keyboard opening only changes the height; the layout only needs redoing when the width changes.
+  let resizeTimer, lastWidth = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      if ($("#signDlg").open) sizeSigCanvas(true);
+      if (window.innerWidth === lastWidth) { revealEditor(); return; }
+      lastWidth = window.innerWidth;
       renderThumbs();
       if (S.fit) fitWidth();
+      revealEditor();
     }, 150);
   });
+  // Keep the text being typed above the on-screen keyboard.
+  function revealEditor() {
+    const ed = S.editing;
+    if (!ed) return;
+    const v = $("#viewer"), vr = v.getBoundingClientRect(), r = ed.ta.getBoundingClientRect(), vv = window.visualViewport;
+    const bottom = Math.min(vr.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight) - 16;
+    const top = Math.max(vr.top, vv ? vv.offsetTop : 0) + 16;
+    if (r.bottom > bottom) v.scrollTop += Math.min(r.bottom - bottom, r.top - top);
+    else if (r.top < top) v.scrollTop -= top - r.top;
+  }
+  if (window.visualViewport) {
+    let vvTimer;
+    window.visualViewport.addEventListener("resize", () => {
+      clearTimeout(vvTimer);
+      vvTimer = setTimeout(() => {
+        revealEditor();
+        // iOS can leave the whole app nudged up after its keyboard closes.
+        if (!S.editing && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
+      }, 120);
+    });
+  }
 
   buildControls();
   setTool("select");

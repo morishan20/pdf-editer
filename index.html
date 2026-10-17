@@ -161,6 +161,12 @@
   }
 
   .drop { position: absolute; inset: 12px; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--accent-soft) 85%, transparent); color: var(--accent); font-weight: 600; font-size: 15px; pointer-events: none; z-index: 5; text-align: center; padding: 16px; }
+  .empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px 16px; }
+  .empty-card { max-width: 440px; text-align: center; display: grid; justify-items: center; gap: 12px; padding: 32px 24px; border: 2px dashed var(--line); border-radius: 16px; background: var(--panel); }
+  .empty-card h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+  .empty-card p { margin: 0; color: var(--muted); font-size: 14px; text-wrap: balance; }
+  svg.i.empty-icon { width: 44px; height: 44px; color: var(--accent); stroke-width: 1.4; }
+  .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; padding: 16px; text-align: center; }
 
   /* Status line */
@@ -292,7 +298,6 @@
     .status .right { max-width: none; }
     .hint { font-size: 12.5px; }
     .hint p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .hint .sample-note, .hint #hintOpen { display: none; }
   }
   @media (max-width: 360px) {
     .brand b { display: none; }
@@ -489,6 +494,18 @@
     <main class="viewer" id="viewer">
       <div class="column" id="column" data-tool="select"></div>
       <div class="loading" id="loading">Loading the PDF engine…</div>
+      <div class="empty" id="empty" hidden>
+        <div class="empty-card">
+          <svg class="i empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 13h6M9 16.5h4"/></svg>
+          <h1>Open a PDF to start editing</h1>
+          <p>Drop a PDF anywhere here, or choose one. Your file stays on this device and is never uploaded.</p>
+          <div class="empty-actions">
+            <button class="btn primary" type="button" id="emptyOpen"><svg class="i"><use href="#i-open"/></svg>Open PDF</button>
+            <button class="btn" type="button" id="emptyImages"><svg class="i"><use href="#i-images"/></svg>PDF from images</button>
+            <button class="btn" type="button" id="emptyBlank"><svg class="i"><use href="#i-page"/></svg>Blank page</button>
+          </div>
+        </div>
+      </div>
       <div class="drop" id="drop" hidden>Drop a PDF to open it, or an image to place it on this page</div>
     </main>
     </div>
@@ -628,7 +645,7 @@
     sources: [], pages: [], images: {},
     tool: "select", color: INK[0][0], hl: HL[0][0], font: "Helvetica", bold: false, size: 14, stroke: 2, shape: "box",
     zoom: 1, fit: true, cur: null, sel: null, editing: null, drag: null, gesture: null, clip: null, hover: null,
-    name: "", isSample: false, dirty: false, undo: [], redo: [], pendingOpen: null,
+    name: "", dirty: false, undo: [], redo: [], pendingOpen: null,
     formValues: {}, ocr: new Map(), found: [], foundIdx: -1, ocrSearchable: true,
   };
   const els = new Map();
@@ -1162,7 +1179,7 @@
   function updateStatus() {
     const i = S.pages.findIndex((p) => p.id === S.cur);
     const p = S.pages[i];
-    if (!p) { $("#pageInfo").textContent = "No pages"; $("#selInfo").textContent = ""; return; }
+    if (!p) { $("#pageInfo").textContent = "No PDF open"; $("#selInfo").textContent = ""; return; }
     const vw = p.view[2] - p.view[0], vh = p.view[3] - p.view[1];
     const [dW, dH] = dispSize(p);
     const turn = (p.rot0 + p.rot) % 360;
@@ -1222,11 +1239,7 @@
       $("#cropDone").onclick = () => setTool("select");
       return;
     }
-    h.innerHTML = S.isSample
-      ? `<span class="tag">Sample</span><p><span class="sample-note">This is a sample PDF; the marks on it show what each tool does. </span>${tip}</p><span class="hint-actions"><button class="btn small primary" type="button" id="hintOpen">Open your PDF</button></span>`
-      : `<p>${tip}</p>`;
-    const b = $("#hintOpen");
-    if (b) b.onclick = () => $("#fileOpen").click();
+    h.innerHTML = S.pages.length ? `<p>${tip}</p>` : "<p><strong>No PDF open.</strong> Open a PDF, make one from images, or start with a blank page.</p>";
   }
   function updateChrome() {
     $("#undoBtn").disabled = !S.undo.length;
@@ -1237,6 +1250,9 @@
     $("#moveUp").disabled = i <= 0;
     $("#moveDown").disabled = i < 0 || i >= S.pages.length - 1;
     $("#delPage").disabled = S.pages.length <= 1;
+    const open = S.pages.length > 0;
+    $("#empty").hidden = open;
+    $("#saveBtn").disabled = !open;
     $("#rotL").disabled = $("#rotR").disabled = $("#dupPage").disabled = i < 0;
     $("#zoomLabel").textContent = Math.round(S.zoom * 100) + "%";
     $("#docName").innerHTML = esc(S.name) + (S.dirty ? '<span class="dot" title="Unsaved edits"></span>' : "");
@@ -2050,7 +2066,6 @@
       return;
     }
     S.name = name;
-    S.isSample = false;
     S.dirty = false;
     S.pendingOpen = null;
     $("#loading").hidden = true;
@@ -2702,6 +2717,7 @@
   let saving = false, coverTipShown = false;
   async function save() {
     if (saving) return;
+    if (!S.pages.length) { toast("Open a PDF first."); return; }
     commitEditor();
     saving = true;
     const btn = $("#saveBtn");
@@ -3248,67 +3264,6 @@
     return runs.length;
   }
 
-  /* ---------- sample document ---------- */
-  async function makeSample() {
-    const doc = await PDFDocument.create();
-    const reg = await doc.embedFont(StandardFonts.Helvetica);
-    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-    const ink = rgb(0.09, 0.12, 0.2), grey = rgb(0.42, 0.45, 0.52), rule = rgb(0.78, 0.8, 0.84);
-    const H = 792;
-    const t = (pg, s, x, y, size, f = reg, color = ink) => pg.drawText(s, { x, y: H - y, size, font: f, color });
-    const line = (pg, x1, y1, x2, y2, w = 0.75, color = rule) => pg.drawLine({ start: { x: x1, y: H - y1 }, end: { x: x2, y: H - y2 }, thickness: w, color });
-
-    const p1 = doc.addPage([612, 792]);
-    t(p1, "Site Inspection Report", 54, 90, 22, bold);
-    t(p1, "Unit walkthrough and maintenance checklist", 54, 110, 10.5, reg, grey);
-    line(p1, 54, 126, 558, 126, 1.2, ink);
-    const field = (label, x, y, w) => { t(p1, label.toUpperCase(), x, y, 7.5, bold, grey); line(p1, x, y + 22, x + w, y + 22); };
-    field("Property", 54, 150, 234); field("Unit", 324, 150, 234);
-    field("Inspector", 54, 192, 234); field("Date", 324, 192, 234);
-    t(p1, "Checklist", 54, 252, 12, bold);
-    t(p1, "ITEM", 54, 272, 7.5, bold, grey); t(p1, "OK", 331, 272, 7.5, bold, grey);
-    t(p1, "NEEDS WORK", 380, 272, 7.5, bold, grey); t(p1, "NOTES", 460, 272, 7.5, bold, grey);
-    const items = ["Smoke detectors", "Water heater", "Electrical panel", "Windows and locks", "HVAC filter", "Exterior drainage"];
-    line(p1, 54, 280, 558, 280, 0.9, ink);
-    items.forEach((s, i) => {
-      const top = 280 + i * 30;
-      t(p1, s, 54, top + 19, 11);
-      for (const bx of [333, 393]) p1.drawRectangle({ x: bx, y: H - (top + 21), width: 12, height: 12, borderColor: grey, borderWidth: 0.9 });
-      line(p1, 54, top + 30, 558, top + 30);
-    });
-    t(p1, "Comments", 54, 514, 12, bold);
-    for (let y = 540; y <= 644; y += 26) line(p1, 54, y, 558, y);
-    line(p1, 54, 710, 288, 710, 0.9, ink); line(p1, 324, 710, 558, 710, 0.9, ink);
-    t(p1, "INSPECTOR SIGNATURE", 54, 724, 7.5, bold, grey); t(p1, "DATE SIGNED", 324, 724, 7.5, bold, grey);
-    t(p1, "Page 1 of 2", 512, 762, 8, reg, grey);
-
-    const p2 = doc.addPage([612, 792]);
-    t(p2, "Notes", 54, 90, 22, bold);
-    t(p2, "Use this page for sketches, measurements and follow-ups.", 54, 110, 10.5, reg, grey);
-    line(p2, 54, 126, 558, 126, 1.2, ink);
-    for (let y = 156; y <= 730; y += 26) line(p2, 54, y, 558, y);
-    t(p2, "Page 2 of 2", 512, 762, 8, reg, grey);
-
-    const bytes = await doc.save();
-    const pages = await loadSource(bytes, "site-inspection-report.pdf");
-    const [a] = pages;
-    const blue = "#1f4fd1";
-    const tick = (x, y) => ({ id: nid(), type: "shape", kind: "check", color: blue, width: 1.8, x: x - 1, y: y - 2, w: 15, h: 15 });
-    a.annots.push(
-      { id: nid(), type: "highlight", x: 50, y: 316, w: 82, h: 17, color: HL[0][0] },
-      { id: nid(), type: "text", font: "Helvetica", size: 13, color: "#172033", text: "14 Alder Court", x: 54, y: 168 },
-      { id: nid(), type: "text", font: "Helvetica", size: 13, color: "#172033", text: "17 Oct 2026", x: 324, y: 210 },
-      tick(333, 289), tick(393, 319), tick(333, 349), tick(333, 379), tick(333, 409),
-      { id: nid(), type: "shape", kind: "ellipse", color: "#c0262d", width: 1.5, x: 384, y: 310, w: 30, h: 30 },
-      { id: nid(), type: "text", font: "Helvetica", size: 10, color: blue, text: "Relief valve drips", x: 460, y: 329 },
-      { id: nid(), type: "text", font: "Helvetica", bold: true, size: 12, color: blue, text: "Replace the water heater relief valve within 30 days.", x: 54, y: 536 },
-      { id: nid(), type: "text", font: "Helvetica", size: 12, color: blue, text: "Recheck drainage after the next heavy rain.", x: 54, y: 562 },
-    );
-    S.pages = pages;
-    S.name = "site-inspection-report.pdf";
-    S.isSample = true;
-  }
-
   /* ---------- wiring ---------- */
   document.querySelectorAll(".tool").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
   $("#openBtn").addEventListener("click", () => $("#fileOpen").click());
@@ -3352,7 +3307,15 @@
     else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); toggleMenu(false); menuBtn.focus(); }
   });
-  menu.querySelectorAll("[data-task]").forEach((b) => b.addEventListener("click", () => { toggleMenu(false); TASKS[b.dataset.task](); }));
+  menu.querySelectorAll("[data-task]").forEach((b) => b.addEventListener("click", () => {
+    toggleMenu(false);
+    const t = b.dataset.task;
+    if (!S.pages.length && t !== "fromImages" && t !== "help") { toast("Open a PDF first."); return; }
+    TASKS[t]();
+  }));
+  $("#emptyOpen").addEventListener("click", () => $("#fileOpen").click());
+  $("#emptyImages").addEventListener("click", () => $("#fileImages").click());
+  $("#emptyBlank").addEventListener("click", () => { if (!S.name) S.name = "untitled.pdf"; addBlank(); S.dirty = false; updateChrome(); });
 
   // Search bar
   $("#searchInput").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 220); });
@@ -3427,7 +3390,7 @@
   });
 
   window.addEventListener("beforeunload", (e) => {
-    if (!S.dirty || S.isSample) return;
+    if (!S.dirty) return;
     e.preventDefault();
     e.returnValue = "";
   });
@@ -3443,15 +3406,9 @@
 
   buildControls();
   setTool("select");
-  makeSample().then(() => {
-    $("#loading").hidden = true;
-    S.zoom = fitZoom();
-    renderAll();
-    updateHint();
-  }).catch((err) => {
-    console.error(err);
-    $("#loading").textContent = "The sample PDF couldn't be created. Use Open PDF to start with your own file.";
-  });
+  $("#loading").hidden = true;
+  renderAll();
+  updateHint();
 })();
 </script>
 </body>

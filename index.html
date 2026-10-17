@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="description" content="Edit PDFs in your browser: add text, sign, draw shapes, highlight, white-out, add images, rotate, reorder and merge pages. Files never leave your device.">
 <meta name="author" content="morishan">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}</style>
@@ -45,6 +45,11 @@
   }
 
   [hidden] { display: none !important; }
+  /* Holding a finger on the page must not select the screen or open the phone's image menu */
+  .app { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .app input, .app textarea, .app select, dialog input, dialog textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  .sheet img, .sheet svg image { -webkit-user-drag: none; }
+  .kb-proxy { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; pointer-events: none; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--desk); color: var(--ink); font: 400 14px/1.4 var(--ui); overflow: hidden; -webkit-text-size-adjust: 100%; }
   button, select, input, textarea { font: inherit; color: inherit; }
@@ -827,13 +832,18 @@
   }
   const hlMarkup = (p) => p.annots.filter((a) => a.type === "highlight")
     .map((a) => `<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="${a.color}"/>`).join("");
+  // True when the last pointer was a finger or pen, or the device has no mouse.
+  let lastPointer = "";
+  const coarse = () => lastPointer === "touch" || lastPointer === "pen" || (!lastPointer && matchMedia("(pointer: coarse)").matches);
+  window.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; }, true);
   function selMarkup(a) {
-    const b = bbox(a), pad = 3 / S.zoom, hs = 12 / S.zoom;
+    const b = bbox(a), pad = 3 / S.zoom, hs = (coarse() ? 22 : 12) / S.zoom, hit = (coarse() ? 44 : 20) / S.zoom;
     let s = `<rect class="sel" vector-effect="non-scaling-stroke" x="${b.x - pad}" y="${b.y - pad}" width="${b.w + 2 * pad}" height="${b.h + 2 * pad}"/>`;
     if (a.type === "text" && (a.rot || (a.sx && a.sx !== 1))) s = `<g${textXform({ ...a, opacity: null })}>${s}</g>`;
     if (resizable(a)) {
       const [hx, hy] = isLineShape(a) ? [a.x + a.w, a.y + a.h] : [b.x + b.w, b.y + b.h];
-      s += `<rect class="handle" vector-effect="non-scaling-stroke" data-handle="${a.id}" x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}"/>`;
+      s += `<rect class="handle" vector-effect="non-scaling-stroke" data-handle="${a.id}" x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" rx="${hs / 4}"/>` +
+        `<rect data-handle="${a.id}" x="${hx - hit / 2}" y="${hy - hit / 2}" width="${hit}" height="${hit}" fill="transparent"/>`;
     }
     return s;
   }
@@ -1303,6 +1313,10 @@
       startDrag(e, { mode: "resize", p, a, start: pt, orig: clone(a), snap: snapshot() });
       return;
     }
+    if ((t === "text" || t === "edit") && e.pointerType !== "mouse" && !(t === "edit" && a && a.type !== "text")) {
+      startDrag(e, { mode: "tap", p, pt, a, tool: t, start0: [e.clientX, e.clientY], last: [e.clientX, e.clientY] });
+      return;
+    }
     if (t === "edit") {
       if (a && a.type === "text") { select(pid, a.id); openEditor(p, a); }
       else if (a) { select(pid, a.id); startDrag(e, { mode: "move", p, a, start: pt, orig: clone(a), snap: snapshot() }); }
@@ -1393,7 +1407,8 @@
     if (S.gesture) { if (touches.size >= 2) updatePinch(); return; }
     const d = S.drag;
     if (!d) return;
-    if (d.mode === "pan") {
+    if (d.mode === "tap" && !d.panning && Math.hypot(e.clientX - d.start0[0], e.clientY - d.start0[1]) > 10) d.panning = true;
+    if (d.mode === "pan" || (d.mode === "tap" && d.panning)) {
       const v = $("#viewer");
       v.scrollLeft -= e.clientX - d.last[0];
       v.scrollTop -= e.clientY - d.last[1];
@@ -1431,6 +1446,16 @@
     const d = S.drag;
     if (!d) return;
     S.drag = null;
+    if (d.mode === "tap") {
+      if (d.panning || (e && e.type === "pointercancel")) return;
+      // Runs inside the tap itself, which is what lets phones show the keyboard.
+      primeKeyboard();
+      const a = d.a;
+      if (a && a.type === "text") { select(d.p.id, a.id); openEditor(d.p, a); }
+      else if (d.tool === "text") openEditor(d.p, null, d.pt);
+      else editPdfTextAt(d.p.id, d.pt).finally(releaseKeyboard);
+      return;
+    }
     if (d.mode === "box") {
       const x = Math.min(d.start[0], d.cur[0]), y = Math.min(d.start[1], d.cur[1]);
       const w = Math.abs(d.cur[0] - d.start[0]), h = Math.abs(d.cur[1] - d.start[1]);
@@ -1698,6 +1723,14 @@
     toast("Lifted. Drag it anywhere, resize it from the corner, or press Delete to put it back.");
   }
 
+  const kbProxy = document.createElement("textarea");
+  kbProxy.className = "kb-proxy";
+  kbProxy.tabIndex = -1;
+  kbProxy.setAttribute("aria-hidden", "true");
+  document.body.append(kbProxy);
+  function primeKeyboard() { try { kbProxy.focus({ preventScroll: true }); } catch (_) {} }
+  function releaseKeyboard() { if (document.activeElement === kbProxy) kbProxy.blur(); kbProxy.value = ""; }
+
   /* ---------- text editor ---------- */
   function openEditor(p, a, pt) {
     commitEditor();
@@ -1734,12 +1767,14 @@
     const ed = S.editing;
     if (!ed) return;
     const d = ed.draft, z = S.zoom, m = metrics(d.font, d.size, d.bold);
+    const px = d.size * z, fs = Math.max(16, px), k = px / fs, bo = (m.half + m.asc) * z;
+    ed.k = k;
     Object.assign(ed.ta.style, {
       left: d.x * z + "px", top: (d.y - m.half - m.asc) * z + "px",
-      fontSize: d.size * z + "px", lineHeight: m.L * z + "px", fontWeight: d.bold ? "700" : "400",
+      fontSize: fs + "px", lineHeight: (m.L * z) / k + "px", fontWeight: d.bold ? "700" : "400",
       fontFamily: FONTS[d.font].css, color: d.color,
-      transformOrigin: `0px ${(m.half + m.asc) * z}px`,
-      transform: d.rot || (d.sx && d.sx !== 1) ? `rotate(${d.rot || 0}deg) scaleX(${d.sx || 1})` : "",
+      transformOrigin: "0 0",
+      transform: `translate(0px, ${bo}px) rotate(${d.rot || 0}deg) scaleX(${d.sx || 1}) translate(0px, ${-bo}px) scale(${k})`,
     });
     sizeEditor();
   }
@@ -1748,8 +1783,9 @@
     if (!ed) return;
     const d = ed.draft, z = S.zoom, lines = ed.ta.value.split("\n");
     const w = Math.max(d.size * 2, ...lines.map((l) => textWidth(d.font, d.size, d.bold, l)));
-    ed.ta.style.width = (w + d.size) * z + "px";
-    ed.ta.style.height = lines.length * d.size * LH * z + "px";
+    const k = ed.k || 1;
+    ed.ta.style.width = ((w + d.size) * z) / k + "px";
+    ed.ta.style.height = (lines.length * d.size * LH * z) / k + "px";
   }
   function commitEditor() {
     const ed = S.editing;
@@ -3329,6 +3365,7 @@
   $("#fileImage").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) addImage(f); });
 
   const viewer = $("#viewer"), drop = $("#drop");
+  viewer.addEventListener("contextmenu", (e) => { if (!e.target.closest("input, textarea, select")) e.preventDefault(); });
   let dragDepth = 0;
   const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
   viewer.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; drop.hidden = false; });

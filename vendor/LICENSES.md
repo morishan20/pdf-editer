@@ -12,6 +12,9 @@
 | fonts/DejaVuSans*.ttf | DejaVu Fonts | 2.37 | Bitstream Vera / DejaVu license, see fonts/LICENSE |
 | ffmpeg/ffmpeg.js, ffmpeg/814.ffmpeg.js | @ffmpeg/ffmpeg (ffmpeg.wasm) | 0.12.10 | MIT |
 | ffmpeg/ffmpeg-core.js, ffmpeg/ffmpeg-core.wasm.part1 + .part2 (the .wasm split in two) | @ffmpeg/core (FFmpeg built with x264, x265, libvpx, LAME, Vorbis, Opus and others) | 0.12.6 | GPL-2.0-or-later (FFmpeg built with --enable-gpl); source at https://github.com/ffmpegwasm/ffmpeg.wasm and https://ffmpeg.org |
+| docx-preview.min.js | docx-preview (docxjs) | 0.4.1 | Apache-2.0 |
+| html2canvas.min.js | html2canvas | 1.4.1 | MIT |
+| fonts/word/carlito-*.woff2, fonts/word/caladea-*.woff2 | Carlito and Caladea fonts (via @fontsource 5.3.1) | 5.3.1 | SIL Open Font License 1.1, see fonts/word/LICENSE-*.txt |
 | heic2any.min.js | heic2any (includes libheif) | 0.0.4 | MIT; libheif LGPL-3.0 |
 
 Note: raw control characters inside string literals in the minified JavaScript files were rewritten as

@@ -318,6 +318,11 @@
   }
   @media (max-width: 360px) {
     .brand b { display: none; }
+    /* The narrowest phones: keep the back arrow, drop the logo, and show Open and Save as icons */
+    .brand > svg, .hub-sep { display: none; }
+    .top-actions { gap: 6px; }
+    .top-actions .btn { padding: 0 9px; }
+    #openBtn > span, #saveLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .pages { flex-wrap: wrap; gap: 0; }
     .thumbs { flex-basis: 100%; padding-bottom: 0; }
     .page-actions { width: 100%; justify-content: space-between; padding-top: 2px; }
@@ -427,9 +432,11 @@
           <button role="menuitem" type="button" data-task="ocr"><svg class="i"><use href="#i-scan"/></svg><span>Read scanned text (OCR)</span></button>
           <button role="menuitem" type="button" data-task="secure"><svg class="i"><use href="#i-lock"/></svg><span>Secure save<small>Remove covered content for good</small></span></button>
           <button role="menuitem" type="button" data-task="fromImages"><svg class="i"><use href="#i-images"/></svg><span>New PDF from images</span></button>
+          <button role="menuitem" type="button" data-task="fromWord"><svg class="i"><use href="#i-word"/></svg><span>New PDF from Word<small>.docx</small></span></button>
           <button role="menuitem" type="button" data-task="help"><svg class="i"><use href="#i-help"/></svg><span>Help and shortcuts<small>?</small></span></button>
         </div>
       </div>
+      <button class="btn" id="wordBtn" type="button" title="Convert this PDF to a Word document"><svg class="i"><use href="#i-word"/></svg><span class="b-label">To Word</span></button>
       <button class="btn" id="openBtn" type="button"><svg class="i"><use href="#i-open"/></svg><span>Open<span class="b-label-long"> PDF</span></span></button>
       <button class="btn primary" id="saveBtn" type="button"><svg class="i"><use href="#i-save"/></svg><span id="saveLabel">Save PDF</span></button>
     </div>
@@ -516,10 +523,11 @@
         <div class="empty-card">
           <svg class="i empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 13h6M9 16.5h4"/></svg>
           <h1>Open a PDF to start editing</h1>
-          <p>Drop a PDF anywhere here, or choose one. Your file stays on this device and is never uploaded.</p>
+          <p>Drop a PDF or a Word file anywhere here, or choose one. Your file stays on this device and is never uploaded.</p>
           <div class="empty-actions">
             <button class="btn primary" type="button" id="emptyOpen"><svg class="i"><use href="#i-open"/></svg>Open PDF</button>
             <button class="btn" type="button" id="emptyImages"><svg class="i"><use href="#i-images"/></svg>PDF from images</button>
+            <button class="btn" type="button" id="emptyWord"><svg class="i"><use href="#i-word"/></svg>PDF from Word</button>
             <button class="btn" type="button" id="emptyBlank"><svg class="i"><use href="#i-page"/></svg>Blank page</button>
           </div>
         </div>
@@ -607,8 +615,9 @@
 <dialog id="taskDlg" aria-labelledby="taskTitle"><div class="dlg"></div></dialog>
 
 <div class="toast" id="toast" role="status"></div>
-<input type="file" id="fileOpen" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif" multiple hidden>
-<input type="file" id="fileAdd" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+<input type="file" id="fileOpen" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,.docx" multiple hidden>
+<input type="file" id="fileAdd" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,.docx" multiple hidden>
+<input type="file" id="fileWord" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
 <input type="file" id="fileImages" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
 <input type="file" id="fileImage" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 
@@ -2090,6 +2099,21 @@
   async function readBytes(file) { return new Uint8Array(await file.arrayBuffer()); }
   const looksPdf = (b) => new TextDecoder().decode(b.slice(0, 1024)).includes("%PDF");
   const isPdfFile = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+  const isWordFile = (f) => /\.docx$/i.test(f.name) || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const isOldWord = (f) => /\.doc$/i.test(f.name) || f.type === "application/msword";
+  /* Word files are laid out and turned into a PDF by assets/word2pdf.js, loaded the first time it's needed */
+  let wordLib = null;
+  function wordToPdf(file, onProgress) {
+    wordLib ||= new Promise((res, rej) => {
+      if (window.WordToPdf) return res();
+      const sc = document.createElement("script");
+      sc.src = "assets/word2pdf.js";
+      sc.onload = res;
+      sc.onerror = () => { wordLib = null; rej(new Error("The Word converter couldn't load. Check your connection and try again.")); };
+      document.head.append(sc);
+    });
+    return wordLib.then(() => WordToPdf.convert(file, { onProgress }));
+  }
   const isImageFile = (f) => /^image\/(png|jpe?g|webp|gif)$/.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.name);
 
   function resetDocument() {
@@ -2158,6 +2182,20 @@
   async function openFiles(files) {
     files = [...files];
     const pdf = files.find(isPdfFile);
+    const word = !pdf && files.find(isWordFile);
+    if (word) {
+      requestOpen(word.name, async () => {
+        $("#loading").textContent = "Turning your Word document into a PDF…";
+        $("#loading").hidden = false;
+        let r = null;
+        try { r = await wordToPdf(word, (i, n, label) => { $("#loading").textContent = "Word to PDF: " + label; }); }
+        catch (err) { console.error(err); toast(err.message || "Couldn't convert this Word document.", true); }
+        finally { $("#loading").hidden = true; }
+        if (r) { await openBytes(r.bytes, word.name.replace(/\.docx$/i, "") + ".pdf"); S.dirty = true; updateChrome(); }
+      });
+      return;
+    }
+    if (!pdf && files.some(isOldWord)) { toast("Old Word files (.doc) can't be read here. Save it as .docx in Word or Google Docs first.", true); return; }
     if (pdf) {
       let bytes;
       try { bytes = await readBytes(pdf); } catch (_) { toast(`${pdf.name} couldn't be read.`, true); return; }
@@ -2186,7 +2224,11 @@
         let bytes = null;
         if (isPdfFile(f)) { bytes = await readBytes(f); if (!looksPdf(bytes)) { toast(`${f.name} isn't a PDF.`, true); continue; } }
         else if (isImageFile(f)) bytes = await imagesToPdf([f]);
-        else { toast(`${f.name} isn't a PDF or an image.`, true); continue; }
+        else if (isWordFile(f)) {
+          toast(`Turning ${f.name} into PDF pages…`);
+          bytes = (await wordToPdf(f)).bytes;
+        }
+        else { toast(`${f.name} isn't a PDF, an image or a Word file.`, true); continue; }
         if (bytes) added.push(...await loadSource(bytes, f.name));
       } catch (err) { loadError(err, f.name); }
     }
@@ -2935,6 +2977,7 @@
     search() { openSearch(); },
     crop() { setTool("crop"); },
     fromImages() { $("#fileImages").click(); },
+    fromWord() { $("#fileWord").click(); },
     help() { $("#helpDlg").showModal(); },
     word() {
       openTask({
@@ -3455,6 +3498,8 @@
   $("#fileOpen").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f); });
   $("#fileAdd").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) addFiles(f); });
   $("#fileImages").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f); });
+  $("#fileWord").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f); });
+  $("#wordBtn").addEventListener("click", () => { if (!S.pages.length) { toast("Open a PDF first, then convert it to Word."); return; } TASKS.word(); });
 
   // Tools menu
   const menu = $("#toolsMenu"), menuBtn = $("#toolsBtn");
@@ -3480,6 +3525,7 @@
   }));
   $("#emptyOpen").addEventListener("click", () => $("#fileOpen").click());
   $("#emptyImages").addEventListener("click", () => $("#fileImages").click());
+  $("#emptyWord").addEventListener("click", () => $("#fileWord").click());
   $("#emptyBlank").addEventListener("click", () => { if (!S.name) S.name = "untitled.pdf"; addBlank(); S.dirty = false; updateChrome(); });
 
   // Search bar
@@ -3506,11 +3552,11 @@
     dragDepth = 0;
     drop.hidden = true;
     const files = [...e.dataTransfer.files];
-    const pdf = files.find(isPdfFile);
+    const pdf = files.find(isPdfFile) || files.find(isWordFile);
     if (pdf) { openFiles([pdf]); return; }
     const img = files.find((f) => f.type.startsWith("image/"));
     if (img) addImage(img);
-    else toast("Drop a PDF or an image file.", true);
+    else toast("Drop a PDF, a Word file or an image.", true);
   });
 
   // Paste: an image from the clipboard becomes an image mark; otherwise the last copied mark is pasted.

@@ -5,10 +5,11 @@ A website of file tools that run entirely in the browser. Files are never upload
 | Page | Tool |
 |---|---|
 | `index.html` | Home page listing every tool |
-| `pdf.html` | PDF editor: text, signatures, drawing, editing existing text, pages, Word export, compress, OCR |
+| `pdf.html` | PDF editor: text, signatures, drawing, editing existing text, pages, open Word files, Word export, compress, OCR |
 | `video.html` | Video converter: MKV to MP4, WebM, MOV, AVI, GIF, or sound only (MP3, M4A, WAV) |
 | `audio-editor.html` | Audio editor: trim, cut, split into parts (by hand, evenly or at quiet gaps), join with crossfades, extra tracks with volume/loop/mute, record, fade, volume, speed, reverse; save in 14 formats or as separate parts |
 | `audio-converter.html` | Audio converter: reads almost any audio (WMA, AMR, APE, ALAC, AC3, DTS…); saves MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WavPack, WMA, AC3, MP2, M4R ringtone; batches or join into one |
+| `word.html` | Word to PDF: turns .docx documents into PDFs that look like Word, with searchable text; batches and zip |
 | `image.html` | Image converter and resizer: HEIC, PNG, WebP, GIF, BMP, SVG to JPG, PNG, WebP or AVIF |
 
 Made by morishan.

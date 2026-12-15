@@ -169,8 +169,11 @@
       await loadScript("vendor/ffmpeg/ffmpeg.js");
       const base = new URL("vendor/ffmpeg/", location.href).href;
       if (!coreURLs) {
-        const wasm = await fetchWithProgress(base + "ffmpeg-core.wasm", onLoadProgress);
-        coreURLs = { coreURL: base + "ffmpeg-core.js", wasmURL: URL.createObjectURL(new Blob([wasm], { type: "application/wasm" })) };
+        // The engine is stored in two halves: hosts such as Cloudflare Pages refuse files over 25 MiB
+        const parts = ["ffmpeg-core.wasm.part1", "ffmpeg-core.wasm.part2"];
+        const done = [0, 0];
+        const blobs = await Promise.all(parts.map((name, i) => fetchWithProgress(base + name, (f) => { done[i] = f; onLoadProgress && onLoadProgress((done[0] + done[1]) / 2); })));
+        coreURLs = { coreURL: base + "ffmpeg-core.js", wasmURL: URL.createObjectURL(new Blob(blobs, { type: "application/wasm" })) };
       }
       const ff = new FFmpegWASM.FFmpeg();
       await ff.load(coreURLs);

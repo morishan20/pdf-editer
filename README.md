@@ -17,7 +17,7 @@ Made by morishan.
 
 Upload the whole folder (all `.html` files plus `assets/`, `icons/`, `vendor/`, `manifest.webmanifest` and `sw.js`) to any static host: GitHub Pages, Netlify, Cloudflare Pages or your own server. Serve it over HTTPS so the site can be installed as an app and work offline.
 
-The video and audio engine (`vendor/ffmpeg/ffmpeg-core.wasm`, about 31 MB) is the single-thread build, so it needs no special server headers. It downloads the first time someone converts video or audio, and is then kept for offline use.
+The video and audio engine (about 31 MB, stored as `vendor/ffmpeg/ffmpeg-core.wasm.part1` and `.part2` because Cloudflare Pages refuses files over 25 MiB; the page joins them) is the single-thread build, so it needs no special server headers. It downloads the first time someone converts video or audio, and is then kept for offline use.
 
 ## Editing
 

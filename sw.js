@@ -1,5 +1,5 @@
 /* Offline support: pages update from the network when online and fall back to the saved copy; libraries are saved the first time they're used. */
-const CACHE = "my-tools-v7";
+const CACHE = "my-tools-v8";
 const SHELL = [
   "./", "index.html", "pdf.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html",
   "assets/kit.css", "assets/kit.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png",

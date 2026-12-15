@@ -50,19 +50,54 @@
   /* Word draws bullets with private characters of the Symbol and Wingdings fonts, which browsers can't show.
      Swap them for ordinary characters before the document is laid out. */
   const BULLETS = { "\uf0b7": "\u2022", "\uf0a7": "\u25aa", "\uf076": "\u2756", "\uf0d8": "\u27a2", "\uf0fc": "\u2713", "\uf0a8": "\u25a1", "\uf06e": "\u25a0", "\uf0e8": "\u2794", "\uf06f": "\u25a1", "\uf071": "\u25a1", "\uf0a6": "\u25aa", "\uf09f": "\u2022" };
-  async function fixBullets(buf) {
+  /* Page numbers in headers and footers are fields, and the file only keeps the number Word last showed
+     there (often the page count). They become markers here, and each page fills in its own number. */
+  const PG = "#PG#", NP = "#NP#";
+  const MARK = { PAGE: PG, NUMPAGES: NP, SECTIONPAGES: NP };
+  function markFields(x) {
+    const setResult = (inner, mark) => {
+      let first = true;
+      return inner.replace(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g, () => { const t = first ? mark : ""; first = false; return '<w:t xml:space="preserve">' + t + "</w:t>"; });
+    };
+    // complex fields: instruction, separator, the saved result, end
+    x = x.replace(/(<w:instrText[^>]*>\s*(PAGE|NUMPAGES|SECTIONPAGES)\b[^<]*<\/w:instrText>)([\s\S]*?)(<w:fldChar\b[^>]*w:fldCharType="end"[^>]*\/>)/g, (m, instr, kind, mid, end) => {
+      const i = mid.indexOf('w:fldCharType="separate"');
+      return i < 0 ? m : instr + mid.slice(0, i) + setResult(mid.slice(i), MARK[kind]) + end;
+    });
+    // simple fields
+    x = x.replace(/(<w:fldSimple\b[^>]*w:instr="\s*(PAGE|NUMPAGES|SECTIONPAGES)\b[^"]*"[^>]*>)([\s\S]*?)(<\/w:fldSimple>)/g, (m, open, kind, inner, close) => open + setResult(inner, MARK[kind]) + close);
+    return x;
+  }
+  async function prepare(buf) {
     try {
       const zip = await JSZip.loadAsync(buf);
-      const f = zip.file("word/numbering.xml");
-      if (!f) return buf;
-      let x = await f.async("string");
-      const before = x;
-      x = x.replace(/w:lvlText w:val="([^"]*)"/g, (m, v) => 'w:lvlText w:val="' + [...v].map((c) => BULLETS[c] || (c >= "\uf000" && c <= "\uf0ff" ? "\u2022" : c)).join("") + '"');
-      x = x.replace(/w:(ascii|hAnsi|cs|eastAsia)="(Symbol|Wingdings[^"]*)"/g, 'w:$1="Arial"');
-      if (x === before) return buf;
-      zip.file("word/numbering.xml", x);
-      return await zip.generateAsync({ type: "arraybuffer" });
+      let changed = false;
+      const num = zip.file("word/numbering.xml");
+      if (num) {
+        let x = await num.async("string");
+        const before = x;
+        x = x.replace(/w:lvlText w:val="([^"]*)"/g, (m, v) => 'w:lvlText w:val="' + [...v].map((c) => BULLETS[c] || (c >= "" && c <= "" ? "•" : c)).join("") + '"');
+        x = x.replace(/w:(ascii|hAnsi|cs|eastAsia)="(Symbol|Wingdings[^"]*)"/g, 'w:$1="Arial"');
+        if (x !== before) { zip.file("word/numbering.xml", x); changed = true; }
+      }
+      for (const name of Object.keys(zip.files).filter((n) => /^word\/(header|footer)\d*\.xml$/.test(n))) {
+        const x = await zip.file(name).async("string"), y = markFields(x);
+        if (y !== x) { zip.file(name, y); changed = true; }
+      }
+      return changed ? await zip.generateAsync({ type: "arraybuffer" }) : buf;
     } catch (e) { return buf; }
+  }
+  /* The page-number markers of one page, so each page can be given its own numbers */
+  function fieldNodes(section) {
+    const list = [], walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walker.nextNode());) if (n.data.includes(PG) || n.data.includes(NP)) list.push({ n, t: n.data });
+    return list;
+  }
+  const fill = (str, page, pages) => str.split(PG).join(String(page)).split(NP).join(String(pages));
+  /* A page with nothing in its body (for example the one Word's saved page-end mark leaves after a page break) */
+  function isEmpty(section) {
+    const a = section.querySelector("article") || section;
+    return !a.textContent.trim() && !a.querySelector("img, svg, table, canvas, hr, object");
   }
   const isZip = (b) => { const u = new Uint8Array(b, 0, 4); return u[0] === 0x50 && u[1] === 0x4b && u[2] === 3 && u[3] === 4; };
   const isOldDoc = (b) => { const u = new Uint8Array(b, 0, 8); return u[0] === 0xd0 && u[1] === 0xcf && u[2] === 0x11 && u[3] === 0xe0; };
@@ -73,28 +108,33 @@
     const base = section.getBoundingClientRect(), out = [];
     const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
+    let line = null;
     for (let node; (node = walker.nextNode());) {
       const text = node.data;
       if (!text.trim()) continue;
-      let line = null;
       for (const m of text.matchAll(/\S+/g)) {
         range.setStart(node, m.index);
         range.setEnd(node, m.index + m[0].length);
         const r = range.getClientRects()[0];
         if (!r || !r.width) continue;
         const top = r.top - base.top, left = r.left - base.left;
-        if (line && Math.abs(top - line.y) < 2 && left >= line.x) {
-          line.str += " " + m[0];
+        // Words carry on the line, across runs of different formatting too ("Page " "2" " of " "7"),
+        // and pieces of one word split between runs stay one word
+        const gap = line ? left - (line.x + line.w) : 0;
+        if (line && Math.abs(top - line.y) < 2 && gap > -1 && gap < r.height * 0.8) {
+          line.str += (gap > 1 ? " " : "") + m[0];
           line.w = left + r.width - line.x;
         } else {
           if (line) out.push(line);
           line = { str: m[0], x: left, y: top, w: r.width, h: r.height };
         }
       }
-      if (line) out.push(line);
     }
+    if (line) out.push(line);
     return out;
   }
+
+  const mid = (l) => l.y + l.h / 2;   // a line belongs to the band its middle is in
 
   /* Places a long page may be cut without slicing through a line: the bottoms of paragraphs, rows and pictures */
   function cutPoints(section) {
@@ -108,9 +148,10 @@
 
   async function snap(section, y0, y1, scale) {
     const r = section.getBoundingClientRect();
+    // html2canvas measures the crop from the element's own top-left corner, not the document's
     return html2canvas(section, {
       scale, backgroundColor: "#ffffff", logging: false, useCORS: true,
-      x: r.left + scrollX, y: r.top + scrollY + y0, width: r.width, height: y1 - y0,
+      x: 0, y: y0, width: r.width, height: y1 - y0,
       windowWidth: Math.max(document.documentElement.clientWidth, Math.ceil(r.width) + 40),
       // The original sits out of sight; the copy html2canvas draws from must be visible
       onclone: (doc) => { const h = doc.getElementById(HOST_ID); if (h) h.style.opacity = "1"; },
@@ -165,15 +206,19 @@
     try {
       onProgress && onProgress(0, 1, "Reading the document…");
       try {
-        await docx.renderAsync(await fixBullets(buf), body, styles, {
-          className: "w2p", inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: false,
+        // Pages break at the document's own page and section breaks; everything else is laid out here, since
+        // the "page ended here" marks Word saves were measured with Word's fonts and its own layout
+        await docx.renderAsync(await prepare(buf), body, styles, {
+          className: "w2p", inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: true,
           renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true,
           useBase64URL: true, ignoreFonts: false, experimental: true,
         });
       } catch (e) { throw new Error("Couldn't read this Word file. It may be damaged or password-protected."); }
       await document.fonts.ready;
       await Promise.all([...body.querySelectorAll("img")].map((im) => (im.complete ? 0 : im.decode().catch(() => 0))));
-      const sections = [...body.querySelectorAll("section.w2p")];
+      let sections = [...body.querySelectorAll("section.w2p")];
+      if (sections.length > 1) sections = sections.filter((s) => !isEmpty(s));
+      if (!sections.length) sections = [body.querySelector("section.w2p")].filter(Boolean);
       if (!sections.length) throw new Error("This Word file has no pages to convert.");
 
       const out = await PDFLib.PDFDocument.create();
@@ -186,7 +231,11 @@
         const cs = getComputedStyle(sec);
         const W = sec.getBoundingClientRect().width, total = sec.scrollHeight;
         const pageH = ptToPx(sec.style.minHeight) || ptToPx(cs.minHeight) || W * 1.414;
-        const padTop = parseFloat(cs.paddingTop) || 0, padBottom = parseFloat(cs.paddingBottom) || 0;
+        // The bands repeated on every page of a long section: the top margin with the header, and the
+        // bottom margin with the footer (Word puts these inside the margins, the layout just above them)
+        const st = sec.getBoundingClientRect().top, hd = sec.querySelector(":scope > header"), ft = sec.querySelector(":scope > footer");
+        const padTop = Math.max(parseFloat(cs.paddingTop) || 0, hd && hd.offsetHeight ? hd.getBoundingClientRect().bottom - st : 0);
+        const padBottom = Math.max(parseFloat(cs.paddingBottom) || 0, ft && ft.offsetHeight ? total - (ft.getBoundingClientRect().top - st) : 0);
         const slices = [];
         if (total <= pageH * 1.02) slices.push([0, total]);
         else {
@@ -205,17 +254,24 @@
       const count = plan.reduce((n, p) => n + p.slices.length, 0);
       for (const pl of plan) {
         const { sec, W, total, pageH, padTop, padBottom, slices } = pl;
-        const lines = textLines(sec);
+        const lines = textLines(sec), fields = fieldNodes(sec);
         // 1.8× is sharp on screen and in print while keeping files small
         const scale = Math.min(1.8, MAX_SIDE / Math.max(W, pageH));
         const single = slices.length === 1 && slices[0][0] === 0;
         let headImg = null, footImg = null;
-        if (!single) {
+        const bands = async () => {
           if (padTop > 1) headImg = await out.embedJpg(await jpeg(await snap(sec, 0, padTop, scale)));
           if (padBottom > 1) footImg = await out.embedJpg(await jpeg(await snap(sec, total - padBottom, total, scale)));
-        }
+        };
+        // Without page numbers the header and footer look the same on every page, so they are drawn once
+        if (!single && !fields.length) await bands();
         for (const [y0, y1] of slices) {
           onProgress && onProgress(done, count, `Page ${done + 1} of ${count}`);
+          const num = done + 1;
+          if (fields.length) {
+            for (const f of fields) f.n.data = fill(f.t, num, count);
+            if (!single) await bands();
+          }
           const page = out.addPage([W * PX, pageH * PX]);
           const Hpt = pageH * PX;
           const top = single ? 0 : padTop;
@@ -233,10 +289,11 @@
           page.drawImage(img, { x: 0, y: Hpt - top * PX - (y1 - y0) * PX, width: W * PX, height: (y1 - y0) * PX });
           if (headImg) page.drawImage(headImg, { x: 0, y: Hpt - padTop * PX, width: W * PX, height: padTop * PX });
           if (footImg) page.drawImage(footImg, { x: 0, y: 0, width: W * PX, height: padBottom * PX });
-          await addTextLayer(out, page, font, lines.filter((l) => l.y >= y0 - 1 && l.y < y1), y0, top, pageH);
+          const numbered = fields.length ? lines.map((l) => ({ ...l, str: fill(l.str, num, count) })) : lines;
+          await addTextLayer(out, page, font, numbered.filter((l) => mid(l) >= y0 && mid(l) < y1), y0, top, pageH);
           if (!single) {
             // the header and footer text on every page as well
-            const band = (a, b, at) => lines.filter((l) => l.y >= a - 1 && l.y < b).map((l) => ({ ...l, y: l.y - a + at }));
+            const band = (a, b, at) => numbered.filter((l) => mid(l) >= a && mid(l) < b).map((l) => ({ ...l, y: l.y - a + at }));
             await addTextLayer(out, page, font, band(0, padTop, 0), 0, 0, pageH);
             await addTextLayer(out, page, font, band(total - padBottom, total, pageH - padBottom), 0, 0, pageH);
           }

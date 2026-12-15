@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Image Converter · My Tools</title>
+<meta name="description" content="Convert and resize images: HEIC, JPG, PNG, WebP, AVIF, GIF, BMP and SVG to JPG, PNG, WebP or AVIF, in your browser. Files never leave your device.">
+<meta name="author" content="morishan">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/kit.css">
+<script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .tile { display: grid; grid-template-rows: auto auto; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; min-width: 0; }
+  .tile .pic { aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+  .tile .pic { position: relative; cursor: default; }
+  .tile .pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .tile .pic .badge { position: absolute; left: 8px; top: 8px; font: 600 11px/1 var(--ui); padding: 5px 7px; border-radius: 5px; background: var(--ink); color: var(--panel); pointer-events: none; }
+  .tile.has-out .pic { cursor: pointer; }
+  .tile .body { display: grid; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
+  .tile .name { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile .meta { color: var(--muted); font: 12px/1.4 var(--mono); overflow-wrap: anywhere; }
+  .tile .meta.ok { color: var(--ok); }
+  .tile .meta.bad { color: var(--danger); }
+  .tile .acts { display: flex; gap: 6px; margin-top: 6px; }
+  .tile .acts .btn { flex: 1; }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .tile .acts { flex-wrap: wrap; } }
+  .q-row { display: flex; align-items: center; gap: 10px; }
+  .q-row input[type="range"] { flex: 1; }
+  .q-row output { min-width: 36px; text-align: right; font-family: var(--mono); font-size: 13px; }
+  .wh { display: flex; align-items: center; gap: 6px; }
+  .wh input { width: 92px; }
+  input[type="color"] { width: 44px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); padding: 2px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <span class="crumb">Image converter</span>
+</header>
+
+<main>
+  <div>
+    <h1>Image converter and resizer</h1>
+    <p class="lede">Turn iPhone HEIC photos, PNG, WebP, GIF, BMP or SVG into JPG, PNG, WebP or AVIF, and make them smaller. Everything happens on your device.</p>
+  </div>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose images">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+    <strong>Choose images or drop them here</strong>
+    <p>HEIC, HEIF, JPG, PNG, WebP, AVIF, GIF, BMP, ICO and SVG. You can also paste an image.</p>
+  </div>
+  <input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden>
+
+  <section class="card" aria-labelledby="setH">
+    <h2 id="setH">Settings</h2>
+    <div class="fields">
+      <div class="field">
+        <label for="fmt">Save as</label>
+        <select id="fmt">
+          <option value="image/jpeg" selected>JPG (photos, smallest for pictures)</option>
+          <option value="image/png">PNG (sharp, keeps transparency)</option>
+          <option value="image/webp">WebP (small, keeps transparency)</option>
+          <option value="image/avif" id="avifOpt">AVIF (smallest, newer apps)</option>
+        </select>
+      </div>
+      <div class="field" id="qField">
+        <label for="q">Quality</label>
+        <div class="q-row"><input type="range" id="q" min="30" max="100" value="85"><output id="qOut" for="q">85</output></div>
+      </div>
+      <div class="field">
+        <label for="mode">Resize</label>
+        <select id="mode">
+          <option value="none" selected>Keep the same size</option>
+          <option value="pct">By percentage</option>
+          <option value="long">Longest side</option>
+          <option value="box">Exact width and height</option>
+        </select>
+      </div>
+      <div class="field" data-mode="pct" hidden>
+        <label for="pct">Percentage</label>
+        <div class="inline"><input type="number" id="pct" min="1" max="400" value="50"> <span>%</span></div>
+      </div>
+      <div class="field" data-mode="long" hidden>
+        <label for="long">Longest side</label>
+        <div class="inline"><input type="number" id="long" min="16" max="16384" value="1920"> <span>px</span></div>
+      </div>
+      <div class="field" data-mode="box" hidden>
+        <span class="label">Width × height</span>
+        <div class="wh"><input type="number" id="bw" min="1" max="16384" value="1080" aria-label="Width"><span>×</span><input type="number" id="bh" min="1" max="16384" value="1080" aria-label="Height"><span>px</span></div>
+      </div>
+      <div class="field" data-mode="box" hidden>
+        <label for="fit">Fit</label>
+        <select id="fit">
+          <option value="contain" selected>Fit inside (keep shape)</option>
+          <option value="cover">Fill and crop</option>
+          <option value="pad">Fit and pad with background</option>
+          <option value="stretch">Stretch</option>
+        </select>
+      </div>
+      <div class="field" data-mode="long box" hidden>
+        <span class="label">Small images</span>
+        <label class="check"><input type="checkbox" id="noUp" checked> Don't make them bigger</label>
+      </div>
+      <div class="field" id="bgField">
+        <label for="bg">Background</label>
+        <div class="inline"><input type="color" id="bg" value="#ffffff"><small>Fills see-through parts for JPG and padding.</small></div>
+      </div>
+      <div class="field">
+        <label for="rot">Turn</label>
+        <select id="rot">
+          <option value="0" selected>Leave as it is</option>
+          <option value="90">Right 90°</option>
+          <option value="270">Left 90°</option>
+          <option value="180">Upside down</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">Flip and colour</span>
+        <label class="check"><input type="checkbox" id="flipH"> Mirror left to right</label>
+        <label class="check"><input type="checkbox" id="flipV"> Flip top to bottom</label>
+        <label class="check"><input type="checkbox" id="gray"> Black and white</label>
+      </div>
+      <div class="field">
+        <label for="suffix">Add to file names (optional)</label>
+        <input type="text" id="suffix" placeholder="e.g. -small" maxlength="40" autocomplete="off">
+      </div>
+      <div class="field" id="maxField">
+        <label for="maxKB">Max file size (optional)</label>
+        <div class="inline"><input type="number" id="maxKB" min="5" placeholder="none"> <span>KB</span></div>
+        <small>Lowers quality until the file fits.</small>
+      </div>
+    </div>
+  </section>
+
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear</button>
+  </div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+
+  <p class="note">Saved images drop hidden details such as GPS location and camera info. HEIC can be opened here but not saved, because browsers can't write it; pick JPG for the most compatible copy.</p>
+</main>
+
+<footer class="foot"><span>Files stay on your device.</span><span>Made by <b>morishan</b></span></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/kit.js"></script>
+<script>
+(() => {
+  const { $, toast, fmtBytes, stem, ext, deliver, zipAll, dropzone, loadScript } = Kit;
+  const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
+  // iPhones and iPads refuse canvases above about 16.7 million pixels
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const MAX_SIDE = IOS ? 8192 : 16384, MAX_PIXELS = IOS ? 16e6 : 120e6;
+  const fitK = (w, h) => Math.min(1, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PIXELS / (w * h)));
+  function ctx2d(c) {
+    const g = c.getContext("2d");
+    if (!g) throw new Error("This picture is too big for this browser's memory. Try a smaller size.");
+    return g;
+  }
+  const items = [];
+  let busy = false;
+
+  // AVIF saving only works in some browsers; hide it where it would quietly fall back to PNG
+  (async () => {
+    const c = document.createElement("canvas"); c.width = c.height = 2;
+    const b = await new Promise((r) => c.toBlob(r, "image/avif", 0.5));
+    if (!b || b.type !== "image/avif") $("#avifOpt").remove();
+  })();
+
+  function syncFields() {
+    const fmt = $("#fmt").value, mode = $("#mode").value;
+    $("#qField").hidden = fmt === "image/png";
+    $("#maxField").hidden = fmt === "image/png";
+    document.querySelectorAll("[data-mode]").forEach((el) => (el.hidden = !el.dataset.mode.split(" ").includes(mode)));
+    $("#bgField").hidden = !(fmt === "image/jpeg" || (mode === "box" && $("#fit").value === "pad"));
+  }
+  ["fmt", "mode", "fit"].forEach((id) => $("#" + id).addEventListener("change", syncFields));
+  $("#q").addEventListener("input", () => ($("#qOut").value = $("#q").value));
+  syncFields();
+
+  const isHeic = (f) => /^image\/hei[cf]/.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+  dropzone($("#drop"), $("#file"), (files) => {
+    let added = 0;
+    for (const f of files) {
+      if (!/^image\//.test(f.type) && !/\.(heic|heif|jpe?g|png|webp|avif|gif|bmp|ico|svg|tiff?)$/i.test(f.name)) continue;
+      addItem(f); added++;
+    }
+    if (!added) toast("Those files don't look like images.", true);
+  });
+
+  function addItem(file) {
+    const el = document.createElement("div");
+    el.className = "tile";
+    el.innerHTML = `<div class="pic"></div><div class="body"><div class="name"></div><div class="meta src"></div><div class="meta res"></div>
+      <div class="acts"><button class="btn small" data-act="dl" type="button" hidden>Download</button><button class="btn small" data-act="rm" type="button">Remove</button></div></div>`;
+    el.querySelector(".name").textContent = file.name;
+    el.querySelector(".src").textContent = fmtBytes(file.size) + " · reading…";
+    const it = { file, el, out: null };
+    el.querySelector('[data-act="rm"]').onclick = () => {
+      if (it.busy) return;
+      items.splice(items.indexOf(it), 1);
+      it.urls?.forEach(URL.revokeObjectURL);
+      el.remove();
+      syncBar();
+    };
+    el.querySelector('[data-act="dl"]').onclick = () => it.out && deliver(it.out.name, it.out.blob);
+    el.querySelector(".pic").addEventListener("click", () => {
+      if (!it.afterUrl || !it.beforeUrl) return;
+      it.showing = it.showing === "after" ? "before" : "after";
+      paintPic(it);
+    });
+    items.push(it);
+    $("#grid").append(el);
+    syncBar();
+    // Only the size and a small preview are kept; the full picture is decoded again when converting,
+    // so a long list of photos doesn't fill a phone's memory
+    it.ready = decode(it).then((src) => {
+      it.w = src.width; it.h = src.height;
+      el.querySelector(".src").textContent = `${fmtBytes(file.size)} · ${src.width}×${src.height} · ${(ext(file.name) || "image").toUpperCase()}`;
+      if (items.includes(it)) showPreview(it, src);
+      release(src);
+    }).catch((e) => {
+      it.bad = true;
+      const m = el.querySelector(".src");
+      m.textContent = e.message || "Couldn't open this image.";
+      m.classList.add("bad");
+    });
+  }
+
+  const release = (src) => { if (src && src.close) src.close(); else if (src && src.width) { src.width = src.height = 0; } };
+  async function decode(it) {
+    const file = it.file;
+    // HEIC turned into PNG once is kept, so converting again doesn't repeat the slow part
+    let blob = it.decoded || file;
+    if (isHeic(file) && !it.decoded) {
+      try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { /* not Safari: decode it ourselves */ }
+      try {
+        await loadScript("vendor/heic2any.min.js");
+        const r = await heic2any({ blob: file, toType: "image/png" });
+        blob = it.decoded = Array.isArray(r) ? r[0] : r;
+      } catch (e) { throw new Error("Couldn't read this HEIC photo."); }
+    }
+    if (blob.type !== "image/svg+xml" && !/\.svg$/i.test(file.name)) {
+      try { return await createImageBitmap(blob, { imageOrientation: "from-image" }); } catch (e) { /* try an <img> instead */ }
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+      await img.decode();
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) { w = 1024; h = 1024; }
+      const k = fitK(w, h);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.floor(w * k)); c.height = Math.max(1, Math.floor(h * k));
+      ctx2d(c).drawImage(img, 0, 0, c.width, c.height);
+      return c;
+    } catch (e) { throw new Error(e.message && /too big/.test(e.message) ? e.message : "Couldn't open this image."); }
+    finally { URL.revokeObjectURL(url); }
+  }
+
+  function showPreview(it, src) {
+    const scale = Math.min(1, 480 / Math.max(src.width, src.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(src.width * scale));
+    c.height = Math.max(1, Math.round(src.height * scale));
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+    c.toBlob((b) => {
+      if (!b) return;
+      const u = URL.createObjectURL(b);
+      (it.urls ||= []).push(u);
+      it.beforeUrl = u;
+      const img = new Image();
+      img.alt = it.file.name;
+      img.src = u;
+      it.el.querySelector(".pic").replaceChildren(img);
+    }, "image/png");
+  }
+
+  /* After converting, the tile shows the result; tap the picture to compare with the original */
+  function showResult(it, c) {
+    const scale = Math.min(1, 480 / Math.max(c.width, c.height));
+    const t = document.createElement("canvas");
+    t.width = Math.max(1, Math.round(c.width * scale));
+    t.height = Math.max(1, Math.round(c.height * scale));
+    t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+    t.toBlob((b) => {
+      if (!b) return;
+      if (it.afterUrl) URL.revokeObjectURL(it.afterUrl);
+      it.afterUrl = URL.createObjectURL(b);
+      (it.urls ||= []).push(it.afterUrl);
+      it.showing = "after";
+      it.el.classList.add("has-out");
+      paintPic(it);
+    }, "image/png");
+  }
+  function paintPic(it) {
+    const pic = it.el.querySelector(".pic");
+    const img = new Image();
+    img.alt = it.file.name + (it.showing === "after" ? " (converted)" : " (original)");
+    img.src = it.showing === "after" ? it.afterUrl : it.beforeUrl;
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = it.showing === "after" ? "After · tap for before" : "Before · tap for after";
+    pic.replaceChildren(img, badge);
+  }
+  function syncBar() {
+    $("#queueBar").hidden = !items.length;
+    $("#go").disabled = busy;
+    $("#clear").disabled = busy;
+    $("#zip").hidden = items.filter((i) => i.out).length < 2;
+  }
+  $("#clear").onclick = () => { items.forEach((i) => i.urls?.forEach(URL.revokeObjectURL)); items.length = 0; $("#grid").innerHTML = ""; syncBar(); };
+  $("#zip").onclick = () => zipAll(items.filter((i) => i.out).map((i) => i.out), "converted-images.zip");
+  $("#go").onclick = async () => {
+    const o = settings();
+    if (!o) return;
+    busy = true; syncBar();
+    for (const it of [...items]) {
+      await it.ready;
+      if (it.bad || !items.includes(it)) continue;
+      await convert(it, o);
+    }
+    busy = false; syncBar();
+  };
+
+  function settings() {
+    const num = (id, min, max) => { const v = +$("#" + id).value; return v >= min && v <= max ? v : NaN; };
+    const o = { type: $("#fmt").value, q: +$("#q").value / 100, mode: $("#mode").value, fit: $("#fit").value, noUp: $("#noUp").checked, bg: $("#bg").value,
+      rot: +$("#rot").value, flipH: $("#flipH").checked, flipV: $("#flipV").checked, gray: $("#gray").checked,
+      suffix: $("#suffix").value.trim().replace(/[\\/:*?"<>|]+/g, "") };
+    if (o.mode === "pct" && isNaN(o.pct = num("pct", 1, 400))) return toast("Percentage must be 1 to 400.", true), null;
+    if (o.mode === "long" && isNaN(o.long = num("long", 16, MAX_SIDE))) return toast("Longest side must be 16 to 16384 px.", true), null;
+    if (o.mode === "box" && (isNaN(o.bw = num("bw", 1, MAX_SIDE)) || isNaN(o.bh = num("bh", 1, MAX_SIDE)))) return toast("Width and height must be 1 to 16384 px.", true), null;
+    const kb = $("#maxKB").value.trim();
+    o.maxBytes = kb && o.type !== "image/png" ? +kb * 1024 : 0;
+    if (kb && o.type !== "image/png" && !(+kb >= 5)) return toast("Max file size must be at least 5 KB.", true), null;
+    return o;
+  }
+
+  /* Work out the canvas size and where the picture goes on it */
+  function layout(w, h, o) {
+    let cw = w, ch = h, dx = 0, dy = 0, dw = w, dh = h, sx = 0, sy = 0, sw = w, sh = h;
+    if (o.mode === "pct") { cw = dw = w * o.pct / 100; ch = dh = h * o.pct / 100; }
+    else if (o.mode === "long") {
+      let s = o.long / Math.max(w, h);
+      if (o.noUp) s = Math.min(1, s);
+      cw = dw = w * s; ch = dh = h * s;
+    } else if (o.mode === "box") {
+      const fit = o.fit;
+      let bw = o.bw, bh = o.bh;
+      if (fit === "stretch") { cw = dw = bw; ch = dh = bh; }
+      else if (fit === "cover") {
+        cw = bw; ch = bh;
+        const s = Math.max(bw / w, bh / h);
+        sw = bw / s; sh = bh / s; sx = (w - sw) / 2; sy = (h - sh) / 2;
+        dw = bw; dh = bh;
+      } else {
+        let s = Math.min(bw / w, bh / h);
+        if (o.noUp) s = Math.min(1, s);
+        dw = w * s; dh = h * s;
+        if (fit === "pad") { cw = bw; ch = bh; dx = (bw - dw) / 2; dy = (bh - dh) / 2; }
+        else { cw = dw; ch = dh; }
+      }
+    }
+    // Stay within what browsers can draw
+    const k = fitK(cw, ch);
+    // Round down when shrinking so the result never goes over the limit
+    const r = (v) => Math.max(1, k < 1 ? Math.floor(v * k) : Math.round(v));
+    return { cw: r(cw), ch: r(ch), dx: dx * k, dy: dy * k, dw: dw * k, dh: dh * k, sx, sy, sw, sh, shrunk: k < 1 };
+  }
+
+  /* Big reductions look smoother when halved in steps instead of all at once */
+  function drawScaled(ctx, src, L) {
+    let cur = src, sx = L.sx, sy = L.sy, sw = L.sw, sh = L.sh;
+    while (sw / 2 > L.dw && sh / 2 > L.dh) {
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(sw / 2)); c.height = Math.max(1, Math.round(sh / 2));
+      const x = ctx2d(c);
+      x.imageSmoothingQuality = "high";
+      x.drawImage(cur, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      cur = c; sx = 0; sy = 0; sw = c.width; sh = c.height;
+    }
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(cur, sx, sy, sw, sh, L.dx, L.dy, L.dw, L.dh);
+  }
+
+  /* Turn and flip first, so the resize settings apply to the picture as it will look */
+  function orient(src, o) {
+    if (!o.rot && !o.flipH && !o.flipV) return src;
+    const side = o.rot === 90 || o.rot === 270;
+    // Pictures bigger than the browser's canvas limit are scaled down while turning
+    const k = fitK(src.width, src.height);
+    const w = Math.max(1, Math.floor(src.width * k)), h = Math.max(1, Math.floor(src.height * k));
+    const c = document.createElement("canvas");
+    c.width = side ? h : w;
+    c.height = side ? w : h;
+    const g = ctx2d(c);
+    g.translate(c.width / 2, c.height / 2);
+    g.rotate((o.rot * Math.PI) / 180);
+    g.scale(o.flipH ? -1 : 1, o.flipV ? -1 : 1);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, -w / 2, -h / 2, w, h);
+    c.shrunk = k < 1;
+    return c;
+  }
+  /* Black and white by hand: canvas filters aren't available in every browser */
+  function grayscale(c) {
+    const g = ctx2d(c), d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { const y = 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]; p[i] = p[i + 1] = p[i + 2] = y; }
+    g.putImageData(d, 0, 0);
+  }
+  const toBlob = (c, type, q) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("The browser couldn't save this image."))), type, q));
+
+  async function convert(it, o) {
+    it.busy = true;
+    const res = it.el.querySelector(".res");
+    res.className = "meta res";
+    res.textContent = "Converting…";
+    let full = null;
+    try {
+      full = await decode(it);
+      const src = orient(full, o);
+      const L = layout(src.width, src.height, o);
+      if (src.shrunk) L.shrunk = true;
+      const c = document.createElement("canvas");
+      c.width = L.cw; c.height = L.ch;
+      const ctx = ctx2d(c);
+      if (o.type === "image/jpeg" || o.fit === "pad" && o.mode === "box") { ctx.fillStyle = o.bg; ctx.fillRect(0, 0, c.width, c.height); }
+      drawScaled(ctx, src, L);
+      if (o.gray) grayscale(c);
+      let q = o.q, blob = await toBlob(c, o.type, q);
+      if (o.maxBytes && blob.size > o.maxBytes) {
+        // Search the quality that just fits
+        let lo = 0.05, hi = q, best = null;
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) / 2;
+          const b = await toBlob(c, o.type, mid);
+          if (b.size <= o.maxBytes) { best = b; q = mid; lo = mid; } else hi = mid;
+        }
+        if (best) blob = best;
+        else { blob = await toBlob(c, o.type, 0.05); q = 0.05; }
+      }
+      if (blob.type !== o.type) throw new Error("This browser can't save " + EXT[o.type].toUpperCase() + ". Pick another format.");
+      const name = stem(it.file.name) + o.suffix + "." + EXT[o.type];
+      it.out = { name, blob };
+      const diff = blob.size / it.file.size;
+      let text = `→ ${fmtBytes(blob.size)} · ${c.width}×${c.height}`;
+      if (diff < 0.995) text += ` · ${Math.round((1 - diff) * 100)}% smaller`;
+      if (o.maxBytes) text += blob.size <= o.maxBytes ? ` · quality ${Math.round(q * 100)}` : " · couldn't reach the size limit";
+      if (L.shrunk) text += " · reduced to fit browser limits";
+      res.textContent = text;
+      res.classList.add("ok");
+      it.el.querySelector('[data-act="dl"]').hidden = false;
+      showResult(it, c);
+      if (src !== full) release(src);
+    } catch (e) {
+      it.out = null;
+      it.el.querySelector('[data-act="dl"]').hidden = true;
+      if (it.afterUrl) { it.afterUrl = null; it.showing = "before"; it.el.classList.remove("has-out"); if (it.beforeUrl) paintPic(it); }
+      res.textContent = e.message || "Couldn't convert this image.";
+      res.classList.add("bad");
+    }
+    release(full);
+    it.busy = false;
+    syncBar();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audio Editor · My Tools</title>
+<meta name="description" content="Trim, cut, split, join and fade audio, layer extra tracks, and save in 14 formats including MP3, WAV, M4A, FLAC and ringtones, in your browser. Files never leave your device.">
+<meta name="author" content="morishan">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/kit.css">
+<script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
+<style>
+  main { max-width: 1180px; }
+  .ed { display: grid; gap: 10px; padding: 12px; }
+  .ed-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .ed-head .fname { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 160px; }
+  .ed-head .dur { font: 13px var(--mono); color: var(--muted); }
+  .tb { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tb .sep { width: 1px; height: 24px; background: var(--line); margin-inline: 2px; }
+  .tb .btn { min-height: 34px; padding: 0 10px; font-size: 13px; }
+  .tb .btn.icon { width: 34px; padding: 0; }
+  .wave-wrap { position: relative; height: 200px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--wave-bg); touch-action: none; -webkit-user-select: none; user-select: none; cursor: text; }
+  .wave-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .over-wrap { position: relative; height: 34px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--wave-bg); touch-action: none; cursor: grab; }
+  .over-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .times { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; }
+  .times label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; font-size: 12px; }
+  .times input { width: 104px; height: 32px; font: 13px var(--mono); }
+  .times .now { font: 600 15px var(--mono); color: var(--ink); min-width: 92px; }
+  .times .len { font: 13px var(--mono); color: var(--muted); }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .export { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .export .field { min-width: 140px; }
+  .progress { flex-basis: 100%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  dialog { width: min(420px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: 0 20px 60px rgb(0 0 0 / .3); }
+  dialog::backdrop { background: var(--scrim); }
+  .dlg { display: grid; gap: 14px; padding: 18px 20px 20px; }
+  .dlg h2 { margin: 0; font-size: 17px; }
+  .dlg p { margin: 0; color: var(--muted); font-size: 13px; }
+  /* The main button comes first in the markup (so Enter picks it) but shows on the right */
+  .dlg .foot-row { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+  .db-row { display: flex; align-items: center; gap: 10px; }
+  .db-row input[type="range"] { flex: 1; }
+  .db-row output { min-width: 64px; text-align: right; font: 14px var(--mono); }
+  .tracks { display: grid; gap: 6px; }
+  .trk { border: 1px solid var(--line); border-radius: 6px; background: var(--raised); overflow: hidden; }
+  .trk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; font-size: 12.5px; }
+  .trk-top .trk-name { font-weight: 700; display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trk-top .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .trk-top label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; }
+  .trk-top input[type="text"] { width: 88px; height: 30px; font: 12.5px var(--mono); }
+  .trk-top input[type="range"] { width: 110px; }
+  .trk-top output { font: 12px var(--mono); min-width: 52px; }
+  .trk-top .grow { flex: 1; }
+  .trk-lane { position: relative; height: 54px; background: var(--wave-bg); border-top: 1px solid var(--line); touch-action: none; cursor: grab; }
+  .trk-lane:active { cursor: grabbing; }
+  .trk-lane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .trk.muted .trk-lane { opacity: .45; }
+  .tracks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .tracks-bar small, .ex-note { color: var(--muted); font-size: 12px; }
+  .parts-info { font-size: 12.5px; color: var(--muted); margin-left: 4px; }
+  .rec-row { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .btn.rec svg.i { color: var(--danger); }
+  .btn.rec.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-ink); }
+  .btn.rec.on svg.i { color: var(--accent-ink); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 13.5px; }
+  .keys dt { font: 500 12.5px var(--mono); color: var(--accent); white-space: nowrap; }
+  .keys dd { margin: 0; }
+  dialog select { height: 38px; }
+  .loading-msg { text-align: center; color: var(--muted); padding: 24px 0; }
+  @media (max-width: 560px) {
+    .wave-wrap { height: 160px; }
+    .tb .sep { display: none; }
+    .tb .btn { padding: 0 9px; }
+    /* Edit buttons become a labelled grid that fits a phone */
+    .tb.edit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .tb.edit .btn { flex-direction: column; gap: 3px; min-height: 54px; padding: 4px 2px; font-size: 11.5px; white-space: normal; }
+    .tb.edit select { grid-column: span 2; height: 54px; }
+    .tb.split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .tb.split .btn { flex-direction: column; gap: 3px; min-height: 54px; padding: 4px 2px; font-size: 11.5px; white-space: normal; }
+    .tb.split .parts-info { grid-column: 1 / -1; margin: 0; }
+    .trk-top { gap: 6px 10px; }
+    .trk-top .trk-name { max-width: 100%; flex-basis: 100%; }
+    .times { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .times label { display: grid; gap: 4px; }
+    .times input { width: 100%; }
+    .times .now { order: -2; align-self: center; }
+    .times .len { order: -1; text-align: right; align-self: center; }
+  }
+  @media (pointer: coarse) { .tb .btn { min-height: 40px; } .tb .btn.icon { width: 40px; } }
+  @media (max-width: 400px) { .tb:not(.edit) .btn.icon { width: 36px; min-height: 36px; } .tb:not(.edit) { gap: 4px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></symbol>
+  <symbol id="i-zin" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-zout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+  <symbol id="i-trim" viewBox="0 0 24 24"><path d="M6 4v16M18 4v16"/><path d="M6 12h12"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></symbol>
+  <symbol id="i-fin" viewBox="0 0 24 24"><path d="M3 20L21 4v16z"/></symbol>
+  <symbol id="i-fout" viewBox="0 0 24 24"><path d="M3 4l18 16H3z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-norm" viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/><path d="M3 3h18M3 21h18" stroke-dasharray="2 2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-rev" viewBox="0 0 24 24"><path d="M7 7h11a3 3 0 0 1 0 6H8"/><path d="M10 4L7 7l3 3"/><path d="M4 17h16" stroke-dasharray="2 2"/></symbol>
+  <symbol id="i-mono" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/></symbol>
+  <symbol id="i-gap" viewBox="0 0 24 24"><path d="M3 12h4M17 12h4M9 6v12M15 6v12"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 17a9 9 0 1 1 17.4 0"/></symbol>
+  <symbol id="i-zsel" viewBox="0 0 24 24"><path d="M8 4H4v16h4M16 4h4v16h-4"/><path d="M9 12h6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 2"/><path d="M3 12h5M16 12h5M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+  <symbol id="i-parts" viewBox="0 0 24 24"><rect x="3" y="6" width="5" height="12" rx="1"/><rect x="10" y="6" width="5" height="12" rx="1"/><rect x="17" y="6" width="4" height="12" rx="1"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <span class="crumb">Audio editor</span>
+</header>
+
+<main>
+  <div>
+    <h1>Audio editor</h1>
+    <p class="lede">Trim, cut, split into parts, join with crossfades, layer extra tracks like music under a voice, then save in MP3, WAV, M4A, FLAC and 10 more formats. Your audio stays on your device.</p>
+  </div>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an audio file">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg>
+    <strong>Choose an audio file or drop it here</strong>
+    <p>Almost any audio: MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AMR, APE, WavPack, AC3 and more, plus the sound from videos. Pick several to join them in order.</p>
+  </div>
+  <input type="file" id="file" multiple hidden>
+  <input type="file" id="openFile" multiple hidden>
+  <input type="file" id="addFile" multiple hidden>
+  <input type="file" id="trackFile" multiple hidden>
+  <div class="rec-row" id="recRow"><span>or</span><button class="btn rec" id="recEmpty" type="button"><svg class="i"><use href="#i-rec"/></svg><span class="rlbl">Record with the microphone</span></button></div>
+  <p class="loading-msg" id="loading" hidden>Opening…</p>
+
+  <section class="card ed" id="editor" hidden aria-label="Editor">
+    <div class="ed-head">
+      <span class="fname" id="fname"></span>
+      <span class="dur" id="dur"></span>
+      <button class="btn small rec" id="recBtn" type="button" title="Record from the microphone. It's added where 'Join file' says."><svg class="i"><use href="#i-rec"/></svg><span class="rlbl">Record</span></button>
+      <button class="btn small" id="openBtn" type="button"><svg class="i"><use href="#i-open"/></svg>Open another</button>
+    </div>
+
+    <div class="tb" role="toolbar" aria-label="Playback and view">
+      <button class="btn icon primary" id="playBtn" type="button" aria-label="Play (Space)" title="Play (Space)"><svg class="i"><use href="#i-play"/></svg></button>
+      <button class="btn icon" id="stopBtn" type="button" aria-label="Stop" title="Stop"><svg class="i"><use href="#i-stop"/></svg></button>
+      <button class="btn icon" id="loopBtn" type="button" aria-pressed="false" aria-label="Loop the selection" title="Loop the selection"><svg class="i"><use href="#i-loop"/></svg></button>
+      <span class="sep"></span>
+      <button class="btn icon" id="zoomOut" type="button" aria-label="Zoom out (-)" title="Zoom out (-)"><svg class="i"><use href="#i-zout"/></svg></button>
+      <button class="btn icon" id="zoomIn" type="button" aria-label="Zoom in (+)" title="Zoom in (+)"><svg class="i"><use href="#i-zin"/></svg></button>
+      <button class="btn icon" id="zoomSel" type="button" aria-label="Zoom to the selection" title="Zoom to the selection"><svg class="i"><use href="#i-zsel"/></svg></button>
+      <button class="btn icon" id="zoomFit" type="button" aria-label="Show all" title="Show all"><svg class="i"><use href="#i-fit"/></svg></button>
+      <span class="sep"></span>
+      <button class="btn icon" id="undoBtn" type="button" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"><svg class="i"><use href="#i-undo"/></svg></button>
+      <button class="btn icon" id="redoBtn" type="button" aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)"><svg class="i"><use href="#i-redo"/></svg></button>
+      <span class="sep"></span>
+      <button class="btn icon" id="helpBtn" type="button" aria-label="Keyboard shortcuts (?)" title="Keyboard shortcuts (?)"><svg class="i"><use href="#i-help"/></svg></button>
+    </div>
+
+    <div class="wave-wrap" id="waveWrap"><canvas id="wave"></canvas><canvas id="overlay" aria-label="Waveform. Drag to select a part." role="img"></canvas></div>
+    <div class="tracks" id="tracks" aria-label="Extra tracks"></div>
+    <div class="tracks-bar">
+      <button class="btn small" id="addTrackBtn" type="button" title="Layer another file over the main audio, like music under a voice"><svg class="i"><use href="#i-layers"/></svg>Add a track</button>
+      <button class="btn small" id="mixBtn" type="button" hidden title="Turn the main audio and all tracks into one, so edits apply to everything"><svg class="i"><use href="#i-layers"/></svg>Mix down into one</button>
+      <small id="tracksNote">Layer music or another voice over the main audio.</small>
+    </div>
+    <div class="over-wrap" id="overWrap" title="Drag to move around"><canvas id="over"></canvas></div>
+
+    <div class="times">
+      <span class="now" id="now">0:00.00</span>
+      <label>Start <input type="text" id="selA" inputmode="text" aria-label="Selection start"></label>
+      <label>End <input type="text" id="selB" inputmode="text" aria-label="Selection end"></label>
+      <span class="len" id="selLen"></span>
+      <button class="btn small" id="selAll" type="button">Select all</button>
+      <button class="btn small" id="selNone" type="button">Clear selection</button>
+    </div>
+    <p class="hint" id="hint">Drag across the wave to select a part. Tap to place the play cursor. Pinch or use the zoom buttons to look closer.</p>
+
+    <div class="tb edit" role="toolbar" aria-label="Edit">
+      <button class="btn" id="trimBtn" type="button" title="Keep only the selection"><svg class="i"><use href="#i-trim"/></svg><span class="lbl">Trim</span></button>
+      <button class="btn" id="cutBtn" type="button" title="Delete the selection (Delete)"><svg class="i"><use href="#i-cut"/></svg><span class="lbl">Cut</span></button>
+      <button class="btn" id="silBtn" type="button" title="Make the selection silent"><svg class="i"><use href="#i-mute"/></svg><span class="lbl">Silence</span></button>
+      <span class="sep"></span>
+      <button class="btn" id="finBtn" type="button" title="Fade in"><svg class="i"><use href="#i-fin"/></svg><span class="lbl">Fade in</span></button>
+      <button class="btn" id="foutBtn" type="button" title="Fade out"><svg class="i"><use href="#i-fout"/></svg><span class="lbl">Fade out</span></button>
+      <button class="btn" id="volBtn" type="button" title="Louder or quieter"><svg class="i"><use href="#i-vol"/></svg><span class="lbl">Volume</span></button>
+      <button class="btn" id="normBtn" type="button" title="Make the loudest point just below the maximum"><svg class="i"><use href="#i-norm"/></svg><span class="lbl">Normalize</span></button>
+      <button class="btn" id="speedBtn" type="button" title="Faster or slower"><svg class="i"><use href="#i-speed"/></svg><span class="lbl">Speed</span></button>
+      <button class="btn" id="revBtn" type="button" title="Play backwards"><svg class="i"><use href="#i-rev"/></svg><span class="lbl">Reverse</span></button>
+      <button class="btn" id="gapBtn" type="button" title="Add silence at the cursor"><svg class="i"><use href="#i-gap"/></svg><span class="lbl">Add silence</span></button>
+      <button class="btn" id="monoBtn" type="button" title="Mix both channels into one"><svg class="i"><use href="#i-mono"/></svg><span class="lbl">Make mono</span></button>
+      <span class="sep"></span>
+      <button class="btn" id="copyBtn" type="button" title="Copy the selection (Ctrl+C)"><svg class="i"><use href="#i-copy"/></svg><span class="lbl">Copy</span></button>
+      <button class="btn" id="pasteBtn" type="button" title="Paste at the cursor (Ctrl+V)"><svg class="i"><use href="#i-paste"/></svg><span class="lbl">Paste</span></button>
+      <span class="sep"></span>
+      <button class="btn" id="joinBtn" type="button" title="Join another file"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Join file</span></button>
+      <select id="joinAt" aria-label="Where to join">
+        <option value="end" selected>at the end</option>
+        <option value="cursor">at the cursor</option>
+        <option value="start">at the start</option>
+      </select>
+      <select id="joinFade" aria-label="Crossfade when joining" title="Blend the end of one into the start of the other (at the start or end)">
+        <option value="0" selected>no crossfade</option>
+        <option value="1">crossfade 1 s</option>
+        <option value="2">crossfade 2 s</option>
+        <option value="5">crossfade 5 s</option>
+      </select>
+    </div>
+
+    <div class="tb split" role="toolbar" aria-label="Split">
+      <button class="btn" id="splitBtn" type="button" title="Add a split point at the cursor (S)"><svg class="i"><use href="#i-split"/></svg><span class="lbl">Split here</span></button>
+      <button class="btn" id="splitEvenBtn" type="button" title="Split into equal parts, every few seconds, or at quiet gaps"><svg class="i"><use href="#i-parts"/></svg><span class="lbl">Split evenly or at gaps</span></button>
+      <button class="btn" id="splitClear" type="button" title="Remove every split point"><svg class="i"><use href="#i-split"/></svg><span class="lbl">Clear splits</span></button>
+      <span class="parts-info" id="partsInfo">No split points. Double-click a part to select it.</span>
+    </div>
+  </section>
+
+  <section class="card" id="exportCard" hidden aria-labelledby="exH">
+    <h2 id="exH">Save</h2>
+    <div class="export">
+      <div class="field">
+        <label for="exFmt">Format</label>
+        <select id="exFmt"></select>
+      </div>
+      <div class="field" id="exDepthField" hidden>
+        <label for="exDepth">Bit depth</label>
+        <select id="exDepth">
+          <option value="16" selected>16-bit</option>
+          <option value="24">24-bit</option>
+          <option value="32">32-bit</option>
+        </select>
+      </div>
+      <div class="field" id="exBrField">
+        <label for="exBr">Quality</label>
+        <select id="exBr">
+          <option value="128">128 kbps</option>
+          <option value="192" selected>192 kbps</option>
+          <option value="256">256 kbps</option>
+          <option value="320">320 kbps</option>
+        </select>
+      </div>
+      <label class="check" style="min-height:36px"><input type="checkbox" id="exSel"> Only the selected part</label>
+      <button class="btn primary" id="exBtn" type="button"><svg class="i"><use href="#i-save"/></svg>Save audio</button>
+      <button class="btn" id="partsBtn" type="button" hidden><svg class="i"><use href="#i-parts"/></svg>Save parts</button>
+      <small class="ex-note" id="exNote"></small>
+      <div class="progress" id="exProg" hidden><i></i></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="volDlg" aria-labelledby="volH">
+  <form class="dlg" method="dialog">
+    <h2 id="volH">Volume</h2>
+    <p id="volWhat">Changes the selected part.</p>
+    <div class="db-row"><input type="range" id="db" min="-24" max="24" step="0.5" value="0" aria-label="Change in decibels"><output id="dbOut" for="db">0 dB</output></div>
+    <p id="volClip"></p>
+    <div class="foot-row"><button class="btn primary" value="ok" type="submit">Apply</button><button class="btn" value="cancel" type="submit">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="gapDlg" aria-labelledby="gapH">
+  <form class="dlg" method="dialog">
+    <h2 id="gapH">Add silence</h2>
+    <p>Adds a quiet gap at the play cursor.</p>
+    <label class="db-row">Seconds <input type="number" id="gapSec" min="0.1" max="600" step="0.1" value="1" style="width:110px"></label>
+    <div class="foot-row"><button class="btn primary" value="ok" type="submit">Add</button><button class="btn" value="cancel" type="submit">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="speedDlg" aria-labelledby="speedH">
+  <form class="dlg" method="dialog">
+    <h2 id="speedH">Speed</h2>
+    <p id="speedWhat">Changes the selected part.</p>
+    <select id="speedVal" aria-label="New speed">
+      <option value="0.5">0.5× (half speed)</option>
+      <option value="0.75">0.75×</option>
+      <option value="0.9">0.9×</option>
+      <option value="1.1">1.1×</option>
+      <option value="1.25" selected>1.25×</option>
+      <option value="1.5">1.5×</option>
+      <option value="2">2× (double speed)</option>
+    </select>
+    <label class="check"><input type="checkbox" id="keepPitch" checked> Keep the voice sounding normal (same pitch)</label>
+    <div class="foot-row"><button class="btn primary" value="ok" type="submit">Apply</button><button class="btn" value="cancel" type="submit">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="splitDlg" aria-labelledby="splitH">
+  <form class="dlg" method="dialog">
+    <h2 id="splitH">Split into parts</h2>
+    <label class="check"><input type="radio" name="splitHow" value="count" checked> Into <input type="number" id="splitCount" min="2" max="200" value="2" style="width:76px"> equal parts</label>
+    <label class="check"><input type="radio" name="splitHow" value="every"> Every <input type="number" id="splitEvery" min="1" max="36000" step="1" value="60" style="width:90px"> seconds</label>
+    <label class="check"><input type="radio" name="splitHow" value="silence"> Where it goes quiet for <input type="number" id="silMin" min="0.2" max="10" step="0.1" value="1" style="width:76px"> s or more</label>
+    <p>This replaces split points you placed before. Use “Save parts” to save each part as its own file.</p>
+    <div class="foot-row"><button class="btn primary" value="ok" type="submit">Split</button><button class="btn" value="cancel" type="submit">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="helpDlg" aria-labelledby="helpH">
+  <form class="dlg" method="dialog">
+    <h2 id="helpH">Shortcuts</h2>
+    <dl class="keys">
+      <dt>Space</dt><dd>Play or pause</dd>
+      <dt>Drag on the wave</dt><dd>Select a part</dd>
+      <dt>Delete</dt><dd>Cut the selection</dd>
+      <dt>Ctrl+Z / Ctrl+Y</dt><dd>Undo / redo</dd>
+      <dt>Ctrl+C / Ctrl+V</dt><dd>Copy / paste at the cursor</dd>
+      <dt>Ctrl+A</dt><dd>Select everything</dd>
+      <dt>Esc</dt><dd>Clear the selection</dd>
+      <dt>+ / −</dt><dd>Zoom in / out</dd>
+      <dt>Ctrl+scroll</dt><dd>Zoom where the mouse is</dd>
+      <dt>Shift+scroll</dt><dd>Move left and right</dd>
+      <dt>Home / End</dt><dd>Go to the start / end</dd>
+      <dt>S</dt><dd>Split at the cursor</dd>
+      <dt>Double-click</dt><dd>Select the part between split points</dd>
+      <dt>Two fingers</dt><dd>Pinch to zoom on a phone</dd>
+    </dl>
+    <div class="foot-row"><button class="btn primary" value="ok" type="submit">Close</button></div>
+  </form>
+</dialog>
+
+<footer class="foot"><span>Files stay on your device.</span><span>Made by <b>morishan</b></span></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/kit.js"></script>
+<script>
+(() => {
+  const { $, toast, fmtTime, parseTime, stem, deliver, dropzone, withFFmpeg, mountInput, execWithProgress, safeDelete, MIME, zipAll, AUDIO_OUT, audioOut, audioAccept, isAudioFile, fillAudioFormats } = Kit;
+  for (const id of ["file", "openFile", "addFile", "trackFile"]) $("#" + id).accept = audioAccept;
+  const BLOCK = 256;
+  const UNDO_BYTES = 450e6;
+
+  /* ---------- state ---------- */
+  const A = { rate: 44100, ch: [], len: 0, name: "", version: 0 };
+  let sel = null;          // { a, b } in samples, a < b
+  let cursor = 0;          // sample
+  const view = { start: 0, spp: 1 };
+  let undo = [], redo = [];
+  let clip = null;         // copied channels
+  let splits = [];         // split points (samples), sorted
+  let tracks = [];         // extra tracks layered over the main audio
+  let tracksVer = 0;
+  let savingNow = false;
+  let peaksCache = null;   // { version, ch: [{min, max}] }
+  let bufCache = null;     // { version, buf }
+  let actx = null;
+
+  const getCtx = () => (actx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+  /* ---------- opening files ---------- */
+  async function decodeFile(file) {
+    const ctx = getCtx();
+    try {
+      return await ctx.decodeAudioData(await file.arrayBuffer());
+    } catch (e) {
+      // The browser can't read it (MKV, WMA, AMR…): let ffmpeg turn it into WAV first
+      $("#loading").textContent = "Reading " + file.name + " with the audio engine (first time downloads about 31 MB)…";
+      const wav = await withFFmpeg(async (ff) => {
+        const inp = await mountInput(ff, file);
+        try {
+          await execWithProgress(ff, ["-hide_banner", "-y", "-i", inp.path, "-vn", "-sn", "-ac", "2", "-ar", String(ctx.sampleRate), "-c:a", "pcm_f32le", "dec.wav"], 0, () => {});
+          const d = await ff.readFile("dec.wav");
+          await safeDelete(ff, "dec.wav");
+          return d;
+        } finally { await inp.release(); }
+      });
+      return await ctx.decodeAudioData(wav.buffer);
+    }
+  }
+  const bufToCh = (buf) => Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i).slice());
+
+  /* Make two lists of channels the same width (mono becomes stereo) */
+  function matchCh(a, b) {
+    const n = Math.max(a.length, b.length);
+    const up = (c) => (c.length === n ? c : Array.from({ length: n }, (_, i) => c[Math.min(i, c.length - 1)]));
+    return [up(a), up(b)];
+  }
+  /* x then y, overlapping by f samples with an equal-power blend */
+  function crossfade(x, y, f) {
+    [x, y] = matchCh(x, y);
+    const nx = x[0].length;
+    return x.map((xc, c) => {
+      const yc = y[c], out = new Float32Array(nx + yc.length - f);
+      out.set(xc.subarray(0, nx - f));
+      for (let i = 0; i < f; i++) { const t = ((i + 0.5) / f) * Math.PI / 2; out[nx - f + i] = xc[nx - f + i] * Math.cos(t) + yc[i] * Math.sin(t); }
+      out.set(yc.subarray(f), nx);
+      return out;
+    });
+  }
+  function concatCh(...parts) {
+    let chs = parts.filter((p) => p && p.length && p[0].length);
+    if (!chs.length) return parts[0];
+    const n = Math.max(...chs.map((p) => p.length));
+    chs = chs.map((p) => matchCh(p, Array(n).fill(new Float32Array(0)))[0]);
+    return Array.from({ length: n }, (_, c) => {
+      const total = chs.reduce((s, p) => s + p[c].length, 0);
+      const out = new Float32Array(total);
+      let o = 0;
+      for (const p of chs) { out.set(p[c], o); o += p[c].length; }
+      return out;
+    });
+  }
+
+  async function openFiles(files, mode) {
+    files = files.filter(isAudioFile);
+    if (!files.length) return toast("Those files don't look like audio.", true);
+    stopPlay();
+    const first = !A.len || mode === "replace";
+    if (first) { $("#loading").hidden = false; $("#loading").textContent = "Opening " + files[0].name + "…"; }
+    else toast("Adding " + files.length + (files.length > 1 ? " files…" : " file…"));
+    try {
+      let joined = null;
+      for (const f of files) {
+        if (first) $("#loading").textContent = "Opening " + f.name + "…";
+        const buf = await decodeFile(f);
+        joined = joined ? concatCh(joined, bufToCh(buf)) : bufToCh(buf);
+      }
+      const rate = getCtx().sampleRate;
+      if (first) {
+        A.rate = rate;
+        A.name = files.length > 1 ? stem(files[0].name) + " (joined)" : stem(files[0].name);
+        undo = []; redo = [];
+        splits = []; tracks = []; renderTracks();
+        setData(joined, null, 0);
+        $("#drop").hidden = true;
+        $("#recRow").hidden = true;
+        $("#editor").hidden = false;
+        $("#exportCard").hidden = false;
+        $("#loading").hidden = true;
+        layoutCanvases();
+        fitView();
+        draw();
+      } else {
+        const where = $("#joinAt").value;
+        let label = "Joined " + files.length + (files.length > 1 ? " files" : " file");
+        const newLen = joined[0].length;
+        let f = Math.round(+$("#joinFade").value * A.rate);
+        if (f && where === "cursor") { f = 0; label += " without a crossfade (that works when joining at the start or the end)"; }
+        f = Math.min(f, A.len, newLen);
+        if (f && where === "end") {
+          const n0 = A.len;
+          commit(crossfade(A.ch, joined, f), { a: n0 - f, b: n0 - f + newLen }, n0 - f, label + " with a crossfade", { map: (x) => x });
+          showRange(n0 - f, n0 - f + newLen);
+        } else if (f && where === "start") {
+          const shift = newLen - f;
+          commit(crossfade(joined, A.ch, f), { a: 0, b: newLen }, 0, label + " with a crossfade", { map: (x) => x + shift });
+        } else {
+          const at = where === "start" ? 0 : where === "cursor" ? cursor : A.len;
+          const before = A.ch.map((c) => c.subarray(0, at)), after = A.ch.map((c) => c.subarray(at));
+          commit(concatCh(before, joined, after), { a: at, b: at + newLen }, at, label, { map: insertMap(at, at, newLen) });
+          if (where === "end") showRange(at, at + newLen);
+        }
+      }
+    } catch (e) {
+      console.warn(e);
+      $("#loading").hidden = true;
+      toast(/memory|allocation|RangeError/i.test(String(e && (e.message || e.name))) ? "This recording is too long for the browser's memory. Try a shorter file." : "Couldn't open " + (files.length > 1 ? "one of those files" : "this file") + ". It may be damaged or in a format the browser can't read.", true);
+      if (!A.len) { $("#drop").hidden = false; $("#recRow").hidden = false; }
+    }
+  }
+  dropzone($("#drop"), $("#file"), (files) => openFiles(files, A.len ? "join" : "replace"));
+  $("#openBtn").onclick = () => {
+    if (undo.length && !confirm("Open another file? Your edits here will be lost unless you saved them.")) return;
+    $("#openFile").click();
+  };
+  $("#openFile").addEventListener("change", () => { const f = [...$("#openFile").files]; $("#openFile").value = ""; if (f.length) openFiles(f, "replace"); });
+  $("#joinBtn").onclick = () => $("#addFile").click();
+  $("#addFile").addEventListener("change", () => { const f = [...$("#addFile").files]; $("#addFile").value = ""; if (f.length) openFiles(f, "join"); });
+
+  /* ---------- data and history ---------- */
+  function setData(ch, s, cur) {
+    A.ch = ch;
+    A.len = ch[0] ? ch[0].length : 0;
+    A.version++;
+    sel = s && s.b > s.a ? { a: clampS(s.a), b: clampS(s.b) } : null;
+    if (sel && sel.b <= sel.a) sel = null;
+    cursor = clampS(cur);
+    $("#dur").textContent = fmtTime(A.len / A.rate, true) + " · " + (A.ch.length > 1 ? "stereo" : "mono") + " · " + (A.rate / 1000) + " kHz";
+    $("#fname").textContent = A.name;
+  }
+  const clampS = (v) => Math.max(0, Math.min(A.len, Math.round(v || 0)));
+  // The play cursor may sit past the main audio when tracks run longer
+  const clampT = (v) => Math.max(0, Math.min(outLen(), Math.round(v || 0)));
+  // Tracks are copied so later moves and volume changes can be undone
+  const snapshot = () => ({ ch: A.ch, sel, cursor, splits: splits.slice(), tracks: tracks.map((t) => ({ ...t })) });
+  /* History memory: snapshots that share the same audio count it once */
+  function trimHistory() {
+    const size = () => { const seen = new Set(); let t = 0; for (const u of undo) for (const c of u.ch) if (!seen.has(c)) { seen.add(c); t += c.byteLength; } return t; };
+    while (undo.length > 1 && size() > UNDO_BYTES) undo.shift();
+  }
+  function pushUndo(snap) { undo.push(snap); redo = []; trimHistory(); }
+  /* Split points follow edits: map(x) gives the new position, or null to drop it */
+  const insertMap = (at, end, n) => (x) => (x <= at ? x : x >= end ? x - (end - at) + n : null);
+  function commit(ch, s, cur, label, opts = {}) {
+    stopPlay();
+    pushUndo(snapshot());
+    const oldLen = A.len;
+    setData(ch, s, cur);
+    if (opts.splits) splits = opts.splits;
+    else if (splits.length && (opts.map || A.len !== oldLen)) {
+      if (opts.map) splits = splits.map(opts.map);
+      else { splits = []; label = (label ? label + ". " : "") + "Split points were cleared because the length changed."; }
+      splits = [...new Set(splits.filter((x) => x != null && x > 0 && x < A.len).map(Math.round))].sort((a, b) => a - b);
+    }
+    if (opts.tracks) { tracks = opts.tracks; renderTracks(); }
+    else if (tracks.length && (opts.map || opts.tmap)) {
+      // Extra tracks move with the main audio: a track inside a removed part starts where the cut was
+      const f = opts.tmap || ((x) => opts.map(x) ?? cur);
+      tracks = tracks.map((t) => ({ ...t, start: Math.round(f(t.start)) }));
+      renderTracks();
+    }
+    tracksVer++;
+    clampView();
+    draw();
+    if (label) toast(label);
+  }
+  function stepHistory(from, to, label) {
+    if (!from.length) return;
+    stopPlay();
+    to.push(snapshot());
+    const st = from.pop();
+    setData(st.ch, st.sel, st.cursor);
+    splits = st.splits || [];
+    if (tracks.length || (st.tracks || []).length) { tracks = st.tracks || []; renderTracks(); }
+    tracksVer++;
+    clampView();
+    draw();
+    toast(label);
+  }
+  $("#undoBtn").onclick = () => stepHistory(undo, redo, "Undone");
+  $("#redoBtn").onclick = () => stepHistory(redo, undo, "Redone");
+
+  /* ---------- edits ---------- */
+  const needSel = () => (sel ? true : (toast("Select a part of the wave first: drag across it."), false));
+  const region = () => (sel ? [sel.a, sel.b] : [0, A.len]);
+  function mapRegion(a, b, fn) {
+    return A.ch.map((c) => {
+      const out = c.slice();
+      for (let i = a; i < b; i++) out[i] = fn(out[i], i);
+      return out;
+    });
+  }
+  $("#trimBtn").onclick = () => {
+    if (!needSel()) return;
+    if (sel.b - sel.a < 2) return toast("That selection is too short.");
+    const ta = sel.a, tb = sel.b;
+    commit(A.ch.map((c) => c.slice(ta, tb)), null, 0, "Trimmed to " + fmtTime((tb - ta) / A.rate, true), { map: (x) => (x > ta && x < tb ? x - ta : null), tmap: (x) => x - ta });
+    fitView(); draw();
+  };
+  function cutSel() {
+    if (!needSel()) return;
+    if (sel.a === 0 && sel.b === A.len) return toast("That would delete everything. Use Trim, or select less.");
+    const a = sel.a, b = sel.b;
+    commit(concatCh(A.ch.map((c) => c.subarray(0, a)), A.ch.map((c) => c.subarray(b))), null, a, "Cut " + fmtTime((b - a) / A.rate, true), { map: insertMap(a, b, 0), tmap: (x) => (x <= a ? x : x >= b ? x - (b - a) : a) });
+  }
+  $("#cutBtn").onclick = cutSel;
+  $("#silBtn").onclick = () => { if (!needSel()) return; commit(mapRegion(sel.a, sel.b, () => 0), sel, cursor, "Selection silenced"); };
+  function fade(dir) {
+    let a, b, note = "";
+    if (sel) [a, b] = [sel.a, sel.b];
+    else {
+      const n = Math.min(A.len, Math.round(A.rate * 3));
+      [a, b] = dir === "in" ? [0, n] : [A.len - n, A.len];
+      note = " (first 3 s)";
+      if (dir === "out") note = " (last 3 s)";
+    }
+    const n = Math.max(1, b - a);
+    // Smooth curve: sounds more natural than a straight line
+    const g = (i) => { const t = (i - a) / n; const x = dir === "in" ? t : 1 - t; return Math.sin(x * Math.PI / 2) ** 2; };
+    commit(mapRegion(a, b, (v, i) => v * g(i)), sel, cursor, (dir === "in" ? "Faded in" : "Faded out") + note + (sel ? "" : ". Select a part to choose the length."));
+  }
+  $("#finBtn").onclick = () => fade("in");
+  $("#foutBtn").onclick = () => fade("out");
+
+  function peakOf(a, b) {
+    let p = 0;
+    for (const c of A.ch) for (let i = a; i < b; i++) { const v = Math.abs(c[i]); if (v > p) p = v; }
+    return p;
+  }
+  const volDlg = $("#volDlg");
+  let volPeak = 0;
+  $("#volBtn").onclick = () => {
+    const [a, b] = region();
+    volPeak = peakOf(a, b);
+    $("#volWhat").textContent = sel ? "Changes the selected part (" + fmtTime((b - a) / A.rate, true) + ")." : "Changes the whole recording. Select a part first to change only that.";
+    $("#db").value = 0;
+    syncDb();
+    volDlg.returnValue = "";
+    volDlg.showModal();
+  };
+  function syncDb() {
+    const db = +$("#db").value;
+    $("#dbOut").value = (db > 0 ? "+" : "") + db + " dB";
+    const after = volPeak * 10 ** (db / 20);
+    $("#volClip").textContent = after > 1 ? "Some loud parts will be cut off (distorted). Try a smaller change, or Normalize." : "";
+  }
+  $("#db").addEventListener("input", syncDb);
+  volDlg.addEventListener("close", () => {
+    if (volDlg.returnValue !== "ok") return;
+    const db = +$("#db").value;
+    if (!db) return;
+    const [a, b] = region();
+    const k = 10 ** (db / 20);
+    commit(mapRegion(a, b, (v) => v * k), sel, cursor, "Volume " + (db > 0 ? "+" : "") + db + " dB");
+  });
+  $("#normBtn").onclick = () => {
+    const [a, b] = region();
+    const p = peakOf(a, b);
+    if (p < 1e-5) return toast("That part is silent.");
+    const k = 10 ** (-1 / 20) / p;
+    commit(mapRegion(a, b, (v) => v * k), sel, cursor, "Normalized " + (sel ? "the selection" : "the recording") + " (" + (k >= 1 ? "+" : "") + (20 * Math.log10(k)).toFixed(1) + " dB)");
+  };
+  function copySel() {
+    if (!needSel()) return;
+    clip = A.ch.map((c) => c.slice(sel.a, sel.b));
+    toast("Copied " + fmtTime((sel.b - sel.a) / A.rate, true));
+  }
+  function pasteClip() {
+    if (!clip) return toast("Copy a part first.");
+    const at = sel ? sel.a : cursor;
+    const end = sel ? sel.b : cursor;
+    const [base, ins] = matchCh(A.ch, clip);
+    const n = ins[0].length;
+    commit(concatCh(base.map((c) => c.subarray(0, at)), ins, base.map((c) => c.subarray(end))), { a: at, b: at + n }, at, sel ? "Replaced the selection" : "Pasted " + fmtTime(n / A.rate, true), { map: insertMap(at, end, n) });
+  }
+  $("#copyBtn").onclick = copySel;
+  $("#pasteBtn").onclick = pasteClip;
+
+  $("#revBtn").onclick = () => {
+    const [a, b] = region();
+    commit(A.ch.map((c) => { const out = c.slice(); for (let i = a, j = b - 1; i < b; i++, j--) out[i] = c[j]; return out; }), sel, cursor, sel ? "Selection reversed" : "Reversed");
+  };
+  $("#monoBtn").onclick = () => {
+    if (A.ch.length < 2) return toast("It's already mono.");
+    const n = A.ch.length, m = new Float32Array(A.len);
+    for (const c of A.ch) for (let i = 0; i < A.len; i++) m[i] += c[i] / n;
+    commit([m], sel, cursor, "Made mono");
+  };
+  const gapDlg = $("#gapDlg");
+  $("#gapBtn").onclick = () => { gapDlg.returnValue = ""; gapDlg.showModal(); };
+  gapDlg.addEventListener("close", () => {
+    if (gapDlg.returnValue !== "ok") return;
+    const sec = +$("#gapSec").value;
+    if (!(sec >= 0.1 && sec <= 600)) return toast("Write 0.1 to 600 seconds.", true);
+    const at = sel ? sel.a : cursor, n = Math.round(sec * A.rate);
+    const gap = A.ch.map(() => new Float32Array(n));
+    commit(concatCh(A.ch.map((c) => c.subarray(0, at)), gap, A.ch.map((c) => c.subarray(at))), { a: at, b: at + n }, at, "Added " + sec + " s of silence", { map: insertMap(at, at, n) });
+  });
+
+  /* Speed: "keep pitch" uses the audio engine's tempo filter; otherwise the sound is simply played faster or slower */
+  const speedDlg = $("#speedDlg");
+  let busy = false;
+  $("#speedBtn").onclick = () => {
+    const [a, b] = region();
+    $("#speedWhat").textContent = sel ? "Changes the selected part (" + fmtTime((b - a) / A.rate, true) + ")." : "Changes the whole recording. Select a part first to change only that.";
+    speedDlg.returnValue = "";
+    speedDlg.showModal();
+  };
+  speedDlg.addEventListener("close", async () => {
+    if (speedDlg.returnValue !== "ok" || busy) return;
+    const k = +$("#speedVal").value, keep = $("#keepPitch").checked;
+    const [a, b] = region();
+    if (b - a < 2) return toast("That part is too short.");
+    stopPlay();
+    const part = A.ch.map((c) => c.subarray(a, b));
+    let out;
+    const version = A.version;
+    busy = true;
+    $("#speedBtn").disabled = true;
+    try {
+      if (keep) {
+        toast("Changing the speed…");
+        out = await tempo(part, k);
+      } else {
+        const n = Math.max(1, Math.round(part[0].length / k));
+        out = part.map((c) => {
+          const o = new Float32Array(n);
+          for (let j = 0; j < n; j++) { const x = j * k, i = Math.floor(x), f = x - i; o[j] = (c[i] || 0) * (1 - f) + (c[Math.min(c.length - 1, i + 1)] || 0) * f; }
+          return o;
+        });
+      }
+      if (A.version !== version) return toast("The audio changed while the speed was being worked out, so nothing was applied. Try again.", true);
+      const n = out[0].length;
+      commit(concatCh(A.ch.map((c) => c.subarray(0, a)), out, A.ch.map((c) => c.subarray(b))), sel ? { a, b: a + n } : null, a, "Speed " + k + "×" + (keep ? "" : " (pitch changed too)"), { map: (x) => (x <= a ? x : x >= b ? x - (b - a) + n : a + Math.round(((x - a) * n) / (b - a))) });
+      if (!sel) { fitView(); draw(); }
+    } catch (e) {
+      console.warn(e);
+      toast("Couldn't change the speed. The audio engine needs to download once; check your connection.", true);
+    } finally { busy = false; $("#speedBtn").disabled = false; }
+  });
+  async function tempo(part, k) {
+    const nc = part.length, n = part[0].length;
+    const inter = new Float32Array(n * nc);
+    for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) inter[i * nc + c] = part[c][i];
+    const raw = await withFFmpeg(async (ff) => {
+      await ff.writeFile("tin.raw", new Uint8Array(inter.buffer));
+      try {
+        await execWithProgress(ff, ["-hide_banner", "-y", "-f", "f32le", "-ar", String(A.rate), "-ac", String(nc), "-i", "tin.raw", "-af", "atempo=" + k, "-f", "f32le", "-ar", String(A.rate), "-ac", String(nc), "tout.raw"], 0, () => {});
+        return await ff.readFile("tout.raw");
+      } finally { await safeDelete(ff, "tin.raw"); await safeDelete(ff, "tout.raw"); }
+    });
+    const f = new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.byteLength / 4));
+    const m = Math.floor(f.length / nc);
+    return Array.from({ length: nc }, (_, c) => { const o = new Float32Array(m); for (let i = 0; i < m; i++) o[i] = f[i * nc + c]; return o; });
+  }
+
+  /* ---------- recording ---------- */
+  let rec = null, recStarting = false;
+  function syncRec() {
+    for (const b of [$("#recBtn"), $("#recEmpty")]) {
+      b.classList.toggle("on", !!rec);
+      b.querySelector(".rlbl").textContent = rec ? "Stop " + fmtTime((Date.now() - rec.t0) / 1000) : b.id === "recBtn" ? "Record" : "Record with the microphone";
+    }
+  }
+  async function toggleRecord() {
+    if (rec) { rec.mr.stop(); return; }
+    if (recStarting) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return toast("Recording isn't available in this browser.", true);
+    let stream;
+    recStarting = true;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e) { recStarting = false; return toast(e && e.name === "NotAllowedError" ? "The microphone is blocked. Allow it in your browser's site settings, then try again." : "No microphone was found.", true); }
+    recStarting = false;
+    stopPlay();
+    const chunks = [];
+    const mr = new MediaRecorder(stream);
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      clearInterval(rec.timer);
+      rec = null;
+      syncRec();
+      const type = mr.mimeType || (chunks[0] && chunks[0].type) || "audio/webm";
+      const blob = new Blob(chunks, { type });
+      if (!blob.size) return toast("Nothing was recorded.", true);
+      const d = new Date(), pad = (x) => String(x).padStart(2, "0");
+      const ext = /mp4|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
+      const name = `Recording ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}-${pad(d.getMinutes())}.${ext}`;
+      openFiles([new File([blob], name, { type: type.split(";")[0] || "audio/webm" })], A.len ? "join" : "replace");
+    };
+    mr.start(250);
+    rec = { mr, t0: Date.now(), timer: setInterval(syncRec, 250) };
+    syncRec();
+    toast("Recording… press Stop when you're done.");
+  }
+  $("#recBtn").onclick = toggleRecord;
+  $("#recEmpty").onclick = toggleRecord;
+
+  $("#zoomSel").onclick = () => { if (sel) { showRange(sel.a, sel.b, true); draw(); } };
+  const helpDlg = $("#helpDlg");
+  $("#helpBtn").onclick = () => helpDlg.showModal();
+
+  /* ---------- selection fields ---------- */
+  const fmtIn = (s) => fmtTime(s / A.rate, true);
+  function syncTimes() {
+    const now = play ? playPos() : cursor;
+    $("#now").textContent = fmtIn(now);
+    const a = $("#selA"), b = $("#selB");
+    if (document.activeElement !== a) a.value = sel ? fmtIn(sel.a) : "";
+    if (document.activeElement !== b) b.value = sel ? fmtIn(sel.b) : "";
+    a.placeholder = fmtIn(cursor);
+    b.placeholder = "–";
+    $("#selLen").textContent = sel ? "Length " + fmtIn(sel.b - sel.a) : "No selection";
+    const hasSel = !!sel;
+    ["trimBtn", "cutBtn", "silBtn", "copyBtn", "zoomSel"].forEach((id) => ($("#" + id).disabled = !hasSel));
+    $("#monoBtn").disabled = A.ch.length < 2;
+    $("#splitClear").disabled = !splits.length;
+    $("#partsInfo").textContent = splits.length ? `${splits.length + 1} parts · drag a split line to move it · double-click a part to select it` : "No split points. Double-click a part to select it.";
+    $("#partsBtn").hidden = !splits.length;
+    if (!savingNow) $("#partsBtn").lastChild.textContent = `Save ${splits.length + 1} parts`;
+    $("#pasteBtn").disabled = !clip;
+    $("#undoBtn").disabled = !undo.length;
+    $("#redoBtn").disabled = !redo.length;
+    $("#selNone").disabled = !hasSel;
+    $("#exSel").disabled = !hasSel;
+    if (!hasSel) $("#exSel").checked = false;
+  }
+  function applyTimeFields() {
+    const a = parseTime($("#selA").value), b = parseTime($("#selB").value);
+    if (Number.isNaN(a) || Number.isNaN(b)) { toast("Write times like 1:05.50 or 65.5.", true); syncTimes(); return; }
+    if (a == null && b == null) { sel = null; draw(); return; }
+    const sa = clampS((a ?? 0) * A.rate), sb = clampS((b ?? A.len / A.rate) * A.rate);
+    if (sb <= sa) { toast("The end must be after the start.", true); syncTimes(); return; }
+    sel = { a: sa, b: sb };
+    cursor = sa;
+    showRange(sa, sb, true);
+    draw();
+  }
+  ["selA", "selB"].forEach((id) => {
+    const el = $("#" + id);
+    el.addEventListener("change", applyTimeFields);
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
+  });
+  $("#selAll").onclick = () => { sel = { a: 0, b: A.len }; draw(); };
+  $("#selNone").onclick = () => { sel = null; draw(); };
+
+  /* ---------- view ---------- */
+  const wave = $("#wave"), overlay = $("#overlay"), over = $("#over");
+  let W = 0, H = 0, OW = 0, OH = 0, dpr = 1;
+  function layoutCanvases() {
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    const r = $("#waveWrap").getBoundingClientRect(), o = $("#overWrap").getBoundingClientRect();
+    W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+    OW = Math.max(1, Math.round(o.width)); OH = Math.max(1, Math.round(o.height));
+    for (const c of [wave, overlay]) { c.width = W * dpr; c.height = H * dpr; }
+    over.width = OW * dpr; over.height = OH * dpr;
+    layoutLanes();
+  }
+  // The view covers the whole mix, including tracks that run past the main audio
+  const maxSpp = () => Math.max(1, outLen() / W);
+  function fitView() { view.spp = maxSpp(); view.start = 0; }
+  function clampView() {
+    view.spp = Math.max(1, Math.min(maxSpp(), view.spp));
+    view.start = Math.max(0, Math.min(outLen() - W * view.spp, view.start));
+    if (!(view.start >= 0)) view.start = 0;
+  }
+  function zoomAt(f, px) {
+    const at = view.start + px * view.spp;
+    view.spp *= f;
+    clampView();
+    view.start = at - px * view.spp;
+    clampView();
+    draw();
+  }
+  /* Bring a range into view; zoom out if it doesn't fit */
+  function showRange(a, b, zoomToFit) {
+    const span = b - a;
+    if (zoomToFit || span > W * view.spp) view.spp = Math.max(1, Math.min(maxSpp(), span * 1.15 / W));
+    if (a < view.start || b > view.start + W * view.spp) view.start = a - (W * view.spp - span) / 2;
+    clampView();
+  }
+  $("#zoomIn").onclick = () => zoomAt(0.5, cursorPx());
+  $("#zoomOut").onclick = () => zoomAt(2, cursorPx());
+  $("#zoomFit").onclick = () => { fitView(); draw(); };
+  function cursorPx() {
+    const s = play ? playPos() : sel ? (sel.a + sel.b) / 2 : cursor;
+    const px = (s - view.start) / view.spp;
+    return px >= 0 && px <= W ? px : W / 2;
+  }
+  const xToS = (x) => clampS(view.start + x * view.spp);
+  const sToX = (s) => (s - view.start) / view.spp;
+
+  /* ---------- drawing ---------- */
+  let colors = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n) => cs.getPropertyValue(n).trim();
+    colors = { wave: v("--wave"), bg: v("--wave-bg"), line: v("--line"), muted: v("--muted"), accent: v("--accent"), ink: v("--ink"), danger: v("--danger"), split: document.documentElement.dataset.theme === "light" ? "#b35c00" : "#ffb35c" };
+  }
+    document.addEventListener("themechange", () => { readColors(); lastWaveKey = overKey = ""; draw(); });
+  readColors();
+
+  function getPeaks() {
+    if (peaksCache && peaksCache.version === A.version) return peaksCache;
+    const ch = A.ch.map((c) => {
+      const n = Math.ceil(c.length / BLOCK);
+      const min = new Float32Array(n), max = new Float32Array(n);
+      for (let b = 0; b < n; b++) {
+        let lo = 1, hi = -1;
+        const end = Math.min(c.length, (b + 1) * BLOCK);
+        for (let i = b * BLOCK; i < end; i++) { const v = c[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+        min[b] = lo; max[b] = hi;
+      }
+      return { min, max };
+    });
+    return (peaksCache = { version: A.version, ch });
+  }
+  /* min/max of channel c between samples s0 and s1 */
+  function range(c, s0, s1, pk) {
+    let lo = 1, hi = -1;
+    if (s1 - s0 >= BLOCK * 2) {
+      const p = pk.ch[c];
+      for (let b = Math.floor(s0 / BLOCK), e = Math.min(p.min.length, Math.ceil(s1 / BLOCK)); b < e; b++) { if (p.min[b] < lo) lo = p.min[b]; if (p.max[b] > hi) hi = p.max[b]; }
+    } else {
+      const d = A.ch[c];
+      for (let i = s0, e = Math.min(d.length, Math.max(s1, s0 + 1)); i < e; i++) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    }
+    return lo > hi ? [0, 0] : [lo, hi];
+  }
+
+  let lastWaveKey = "";
+  function drawWave() {
+    const key = [A.version, view.start, view.spp, W, H, dpr, colors.wave].join("|");
+    if (key === lastWaveKey) return;
+    lastWaveKey = key;
+    const g = wave.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    if (!A.len) return;
+    const pk = getPeaks();
+    const RULER = 18;
+    const lanes = A.ch.length, laneH = (H - RULER) / lanes;
+    g.fillStyle = colors.wave;
+    for (let c = 0; c < lanes; c++) {
+      const mid = RULER + laneH * c + laneH / 2, amp = laneH / 2 - 3;
+      g.strokeStyle = colors.line;
+      g.globalAlpha = 1;
+      g.beginPath(); g.moveTo(0, mid + 0.5); g.lineTo(W, mid + 0.5); g.stroke();
+      if (view.spp < 4) {
+        // Close up: draw the sample line itself
+        g.strokeStyle = colors.wave;
+        g.lineWidth = 1.25;
+        g.beginPath();
+        const s0 = Math.floor(view.start), s1 = Math.min(A.len, Math.ceil(view.start + W * view.spp) + 1);
+        for (let i = s0; i < s1; i++) { const x = sToX(i), y = mid - A.ch[c][i] * amp; i === s0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+        g.stroke();
+        g.lineWidth = 1;
+      } else {
+        for (let x = 0; x < W; x++) {
+          const s0 = Math.floor(view.start + x * view.spp), s1 = Math.floor(view.start + (x + 1) * view.spp);
+          if (s0 >= A.len) break;
+          const [lo, hi] = range(c, s0, s1, pk);
+          const y0 = mid - hi * amp, y1 = mid - lo * amp;
+          g.fillRect(x, y0, 1, Math.max(1, y1 - y0));
+        }
+      }
+      if (c > 0) { g.fillStyle = colors.line; g.fillRect(0, RULER + laneH * c, W, 1); g.fillStyle = colors.wave; }
+    }
+    // Time ruler
+    g.fillStyle = colors.bg;
+    g.fillRect(0, 0, W, RULER);
+    g.fillStyle = colors.line;
+    g.fillRect(0, RULER - 1, W, 1);
+    const secPerPx = view.spp / A.rate;
+    const steps = [0.001, 0.005, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
+    const step = steps.find((s) => s / secPerPx >= 80) || 3600;
+    const t0 = Math.ceil(view.start / A.rate / step) * step;
+    g.font = "11px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    g.textBaseline = "middle";
+    for (let t = t0; t * A.rate <= view.start + W * view.spp; t += step) {
+      const x = Math.round(sToX(t * A.rate)) + 0.5;
+      g.fillStyle = colors.line;
+      g.fillRect(x, RULER - 6, 1, 6);
+      g.fillStyle = colors.muted;
+      g.fillText(rulerLabel(t, step), x + 3, RULER / 2);
+    }
+  }
+  function rulerLabel(t, step) {
+    if (step >= 1) return fmtTime(Math.round(t));
+    const d = step < 0.01 ? 3 : step < 0.1 ? 2 : 1;
+    const m = Math.floor(t / 60), sec = (t - m * 60).toFixed(d).padStart(3 + d, "0");
+    return m + ":" + sec;
+  }
+  function drawOverlay() {
+    const g = overlay.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    if (!A.len) return;
+    if (sel) {
+      const x0 = Math.max(-2, sToX(sel.a)), x1 = Math.min(W + 2, sToX(sel.b));
+      g.fillStyle = colors.accent;
+      g.globalAlpha = 0.16;
+      g.fillRect(x0, 0, Math.max(1, x1 - x0), H);
+      g.globalAlpha = 1;
+      g.fillRect(Math.round(x0), 0, 2, H);
+      g.fillRect(Math.round(x1) - 2, 0, 2, H);
+      // Edge grips, easy to catch with a finger
+      g.beginPath(); g.arc(x0, H - 12, 6, 0, Math.PI * 2); g.arc(x1, H - 12, 6, 0, Math.PI * 2); g.fill();
+    }
+    // Split points: dashed lines with the number of the part that starts there
+    if (splits.length) {
+      g.save();
+      g.strokeStyle = colors.split; g.fillStyle = colors.split; g.lineWidth = 2; g.setLineDash([5, 4]);
+      g.font = "600 11px " + getComputedStyle(document.body).getPropertyValue("--ui");
+      splits.forEach((sp, i) => {
+        const x = Math.round(sToX(sp)) + 0.5;
+        if (x < -20 || x > W + 20) return;
+        g.beginPath(); g.moveTo(x, 18); g.lineTo(x, H); g.stroke();
+        g.setLineDash([]); g.beginPath(); g.moveTo(x - 5, 18); g.lineTo(x + 5, 18); g.lineTo(x, 25); g.closePath(); g.fill(); g.setLineDash([5, 4]);
+        g.fillText(String(i + 2), x + 5, 34);
+      });
+      if (sToX(0) >= -2) g.fillText("1", sToX(0) + 5, 34);
+      g.restore();
+    }
+    const cx = Math.round(sToX(cursor)) + 0.5;
+    if (!sel && cx >= 0 && cx <= W) { g.strokeStyle = colors.ink; g.globalAlpha = 0.8; g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, H); g.stroke(); g.globalAlpha = 1; }
+    if (play) {
+      const px = Math.round(sToX(playPos())) + 0.5;
+      if (px >= 0 && px <= W) { g.strokeStyle = colors.danger; g.lineWidth = 2; g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke(); g.lineWidth = 1; }
+    }
+  }
+  let overKey = "";
+  function drawOver() {
+    const g = over.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const total = outLen();
+    const key = [A.version, total, OW, OH, dpr, colors.wave].join("|");
+    if (key !== overKey) {
+      overKey = key;
+      // Cache the whole-file wave once per edit
+      const pk = getPeaks();
+      const c = (drawOver.cache ||= document.createElement("canvas"));
+      c.width = OW * dpr; c.height = OH * dpr;
+      const h = c.getContext("2d");
+      h.setTransform(dpr, 0, 0, dpr, 0, 0);
+      h.clearRect(0, 0, OW, OH);
+      h.fillStyle = colors.wave;
+      h.globalAlpha = 0.55;
+      const spp = total / OW, mid = OH / 2;
+      for (let x = 0; x < OW; x++) {
+        let lo = 0, hi = 0;
+        if (x * spp >= A.len) break;
+        for (let ch = 0; ch < A.ch.length; ch++) { const r = range(ch, Math.floor(x * spp), Math.min(A.len, Math.floor((x + 1) * spp)), pk); lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); }
+        h.fillRect(x, mid - hi * (mid - 2), 1, Math.max(1, (hi - lo) * (mid - 2)));
+      }
+    }
+    g.clearRect(0, 0, OW, OH);
+    g.drawImage(drawOver.cache, 0, 0, OW, OH);
+    if (!A.len) return;
+    const k = OW / total;
+    if (sel) { g.fillStyle = colors.accent; g.globalAlpha = 0.25; g.fillRect(sel.a * k, 0, Math.max(1, (sel.b - sel.a) * k), OH); g.globalAlpha = 1; }
+    const vx = view.start * k, vw = Math.max(4, W * view.spp * k);
+    g.strokeStyle = colors.accent;
+    g.lineWidth = 2;
+    g.strokeRect(vx + 1, 1, Math.min(OW - 2, vw - 2), OH - 2);
+    g.lineWidth = 1;
+    if (play) { g.fillStyle = colors.danger; g.fillRect(playPos() * k, 0, 2, OH); }
+  }
+  let drawQueued = false;
+  function draw() {
+    if (drawQueued) return;
+    drawQueued = true;
+    requestAnimationFrame(() => {
+      drawQueued = false;
+      if ($("#editor").hidden) return;
+      drawWave(); drawOverlay(); drawOver(); drawLanes(); syncTimes();
+    });
+  }
+  new ResizeObserver(() => {
+    if ($("#editor").hidden) return;
+    const wasFit = view.spp >= maxSpp() - 1e-6;
+    layoutCanvases();
+    if (wasFit) fitView(); else clampView();
+    lastWaveKey = overKey = "";
+    draw();
+  }).observe($("#waveWrap"));
+
+  /* ---------- pointer: select, adjust edges, pinch zoom ---------- */
+  const wrap = $("#waveWrap");
+  const pts = new Map();
+  let drag = null, pinch = null;
+  const localX = (e) => e.clientX - wrap.getBoundingClientRect().left;
+  wrap.addEventListener("pointerdown", (e) => {
+    if (!A.len || (e.button && e.button !== 0)) return;
+    wrap.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      // Second finger: undo the selection the first finger started, then pinch
+      if (drag) { sel = drag.before; cursor = drag.cursorBefore; if (drag.split != null) splits = drag.splitsBefore; drag = null; }
+      const [p, q] = [...pts.values()];
+      pinch = { d: Math.abs(p.x - q.x) || 1, mid: (p.x + q.x) / 2 - wrap.getBoundingClientRect().left, spp: view.spp, start: view.start };
+      draw();
+      return;
+    }
+    if (pts.size > 2) return;
+    const x = localX(e);
+    const grab = e.pointerType === "mouse" ? 7 : 16;
+    let edge = null;
+    if (sel) {
+      const xa = sToX(sel.a), xb = sToX(sel.b);
+      if (Math.abs(x - xa) <= grab && Math.abs(x - xa) <= Math.abs(x - xb)) edge = "a";
+      else if (Math.abs(x - xb) <= grab) edge = "b";
+    }
+    // A split line can be dragged when no selection edge is under the finger
+    let split = null;
+    if (!edge) {
+      let best = grab + 1;
+      splits.forEach((sp, i) => { const d = Math.abs(x - sToX(sp)); if (d <= grab && d < best) { best = d; split = i; } });
+    }
+    drag = { x0: x, moved: false, edge, split, splitsBefore: splits.slice(), anchor: edge === "a" ? sel.b : edge === "b" ? sel.a : xToS(x), before: sel, cursorBefore: cursor };
+  });
+  wrap.addEventListener("pointermove", (e) => {
+    if (!A.len) return;
+    if (!pts.has(e.pointerId)) {
+      // Hover: show a resize cursor near the selection edges
+      if (e.pointerType === "mouse") {
+        const x = localX(e);
+        const near = (sel && Math.min(Math.abs(x - sToX(sel.a)), Math.abs(x - sToX(sel.b))) <= 7) || splits.some((sp) => Math.abs(x - sToX(sp)) <= 7);
+        wrap.style.cursor = near ? "ew-resize" : "text";
+      }
+      return;
+    }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [p, q] = [...pts.values()];
+      const d = Math.abs(p.x - q.x) || 1;
+      const mid = (p.x + q.x) / 2 - wrap.getBoundingClientRect().left;
+      const at = pinch.start + pinch.mid * pinch.spp;
+      view.spp = pinch.spp * pinch.d / d;
+      clampView();
+      view.start = at - mid * view.spp;
+      clampView();
+      draw();
+      return;
+    }
+    if (!drag) return;
+    const x = localX(e);
+    if (!drag.moved && Math.abs(x - drag.x0) < 4) return;
+    drag.moved = true;
+    if (drag.split != null) {
+      splits[drag.split] = Math.max(1, Math.min(A.len - 1, xToS(Math.max(0, Math.min(W, x)))));
+      if (play) stopPlay();
+      draw();
+      return;
+    }
+    // Pull the view along when dragging past either side
+    if (x < 0) view.start -= view.spp * Math.min(40, -x);
+    else if (x > W) view.start += view.spp * Math.min(40, x - W);
+    clampView();
+    const s = xToS(Math.max(0, Math.min(W, x)));
+    const a = Math.min(drag.anchor, s), b = Math.max(drag.anchor, s);
+    sel = b > a ? { a, b } : null;
+    cursor = sel ? sel.a : s;
+    if (play) stopPlay();
+    draw();
+  });
+  function endPointer(e) {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; }
+    if (!drag) return;
+    if (drag.split != null && drag.moved) {
+      const before = drag.splitsBefore;
+      splits = [...new Set(splits)].sort((a, b) => a - b);
+      pushUndo({ ...snapshot(), splits: before });
+      drag = null;
+      draw();
+      return;
+    }
+    if (!drag.moved && e.type === "pointerup") {
+      // A tap places the cursor; tapping inside the selection keeps it
+      const s = xToS(localX(e));
+      if (!(drag.edge && sel)) {
+        sel = null;
+        cursor = s;
+        if (play) { stopPlay(); startPlay(); }
+      }
+    }
+    drag = null;
+    draw();
+  }
+  wrap.addEventListener("pointerup", endPointer);
+  // Double-click selects the part between split points
+  wrap.addEventListener("dblclick", (e) => {
+    if (!A.len) return;
+    const s0 = xToS(localX(e));
+    const a = [0, ...splits].filter((x) => x <= s0).pop(), b = [...splits, A.len].find((x) => x > s0) ?? A.len;
+    if (b > a) { sel = { a, b }; cursor = a; draw(); }
+  });
+  wrap.addEventListener("pointercancel", endPointer);
+  wrap.addEventListener("wheel", (e) => {
+    if (!A.len) return;
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(Math.exp(e.deltaY * 0.01), localX(e)); }
+    else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+      e.preventDefault();
+      view.start += (e.shiftKey ? e.deltaY : e.deltaX) * view.spp;
+      clampView();
+      draw();
+    }
+  }, { passive: false });
+
+  // Overview strip: drag the box to move around
+  const ow = $("#overWrap");
+  let oDrag = null;
+  ow.addEventListener("pointerdown", (e) => {
+    if (!A.len) return;
+    ow.setPointerCapture(e.pointerId);
+    const x = e.clientX - ow.getBoundingClientRect().left;
+    const k = OW / outLen(), vx = view.start * k, vw = W * view.spp * k;
+    oDrag = { off: x >= vx && x <= vx + vw ? x - vx : vw / 2 };
+    moveOver(e);
+  });
+  ow.addEventListener("pointermove", (e) => oDrag && moveOver(e));
+  ow.addEventListener("pointerup", () => (oDrag = null));
+  ow.addEventListener("pointercancel", () => (oDrag = null));
+  function moveOver(e) {
+    const x = e.clientX - ow.getBoundingClientRect().left;
+    view.start = (x - oDrag.off) / OW * outLen();
+    clampView();
+    draw();
+  }
+
+  /* ---------- split points ---------- */
+  function addSplits(list, label) {
+    const next = [...new Set([...splits, ...list].filter((x) => x > 0 && x < A.len).map(Math.round))].sort((a, b) => a - b);
+    if (next.length === splits.length) return toast("Put the cursor inside the audio (not at the very start or end) to split there.");
+    pushUndo(snapshot());
+    splits = next;
+    draw();
+    toast(label + " · " + (splits.length + 1) + " parts");
+  }
+  function splitHere() {
+    const at = Math.round(play ? playPos() : cursor);
+    addSplits(sel ? [sel.a, sel.b] : [at], sel ? "Split at both ends of the selection" : "Split at " + fmtTime(at / A.rate, true));
+  }
+  $("#splitBtn").onclick = splitHere;
+  $("#splitClear").onclick = () => { if (!splits.length) return; pushUndo(snapshot()); splits = []; draw(); toast("Split points cleared"); };
+  const splitDlg = $("#splitDlg");
+  $("#splitEvenBtn").onclick = () => { splitDlg.returnValue = ""; splitDlg.showModal(); };
+  // Typing a number picks its option
+  for (const [id, v] of [["splitCount", "count"], ["splitEvery", "every"], ["silMin", "silence"]]) $("#" + id).addEventListener("focus", () => (splitDlg.querySelector(`input[name=splitHow][value=${v}]`).checked = true));
+  splitDlg.addEventListener("close", () => {
+    if (splitDlg.returnValue !== "ok") return;
+    const how = splitDlg.querySelector("input[name=splitHow]:checked").value;
+    let list = [];
+    if (how === "count") {
+      const n = Math.round(+$("#splitCount").value);
+      if (!(n >= 2 && n <= 200)) return toast("Write 2 to 200 parts.", true);
+      for (let i = 1; i < n; i++) list.push(Math.round((A.len * i) / n));
+    } else if (how === "every") {
+      const sec = +$("#splitEvery").value;
+      if (!(sec >= 1)) return toast("Write at least 1 second.", true);
+      const step = Math.round(sec * A.rate);
+      if (A.len / step > 500) return toast("That would make more than 500 parts. Use a longer time.", true);
+      for (let x = step; x < A.len; x += step) list.push(x);
+    } else {
+      const min = +$("#silMin").value;
+      if (!(min >= 0.2 && min <= 10)) return toast("Write 0.2 to 10 seconds.", true);
+      list = quietSplits(min);
+      if (!list.length) return toast("No quiet gaps of " + min + " s or more were found. Try a shorter time.");
+    }
+    if (!list.length) return toast("The audio is too short to split like that.");
+    pushUndo(snapshot());
+    splits = [];
+    addSplitsNoUndo(list);
+    toast("Split into " + (splits.length + 1) + " parts");
+  });
+  function addSplitsNoUndo(list) { splits = [...new Set(list.filter((x) => x > 0 && x < A.len).map(Math.round))].sort((a, b) => a - b); draw(); }
+  /* Split in the middle of each quiet stretch: 20 ms windows quieter than about 30 dB under the loudest part */
+  function quietSplits(minSec) {
+    const win = Math.max(1, Math.round(A.rate * 0.02)), n = Math.floor(A.len / win);
+    const pk = new Float32Array(n);
+    let max = 0;
+    for (let w = 0; w < n; w++) {
+      let m = 0;
+      for (const c of A.ch) for (let i = w * win, e = i + win; i < e; i++) { const v = Math.abs(c[i]); if (v > m) m = v; }
+      pk[w] = m; if (m > max) max = m;
+    }
+    const thr = Math.max(0.002, max * 0.03), minW = Math.max(1, Math.round(minSec / 0.02)), out = [];
+    let run = -1;
+    for (let w = 0; w <= n; w++) {
+      const quiet = w < n && pk[w] < thr;
+      if (quiet && run < 0) run = w;
+      else if (!quiet && run >= 0) { if (w - run >= minW && run > 0 && w < n) out.push(Math.round(((run + w) / 2) * win)); run = -1; }
+    }
+    return out;
+  }
+
+  /* ---------- extra tracks ---------- */
+  const TRACK_COLORS = ["#e8590c", "#2f9e44", "#ae3ec9", "#1c7ed6", "#e64980", "#f08c00"];
+  const active = () => tracks.filter((t) => !t.mute);
+  // A looping track repeats until the main audio ends
+  const tEnd = (t) => (t.loop ? Math.max(t.start + t.len, A.len) : t.start + t.len);
+  function totalLen() { let n = A.len; for (const t of active()) n = Math.max(n, tEnd(t)); return n; }
+  /* The main audio plus every track that isn't muted, for samples a..b */
+  function mixRange(a, b) {
+    const act = active();
+    const nc = Math.max(A.ch.length, ...act.map((t) => t.ch.length));
+    const out = Array.from({ length: nc }, (_, c) => {
+      const o = new Float32Array(Math.max(0, b - a));
+      const src = A.ch[Math.min(c, A.ch.length - 1)];
+      if (a < A.len) o.set(src.subarray(a, Math.min(b, A.len)));
+      return o;
+    });
+    for (const t of act) {
+      const g = 10 ** (t.db / 20), i0 = Math.max(a, t.start), i1 = Math.min(b, tEnd(t));
+      for (let c = 0; c < nc; c++) {
+        const tc = t.ch[Math.min(c, t.ch.length - 1)], o = out[c];
+        for (let i = i0; i < i1; i++) o[i - a] += tc[(i - t.start) % t.len] * g;
+      }
+    }
+    return out;
+  }
+  const peakOfCh = (ch) => { let p = 0; for (const c of ch) for (let i = 0; i < c.length; i++) { const v = Math.abs(c[i]); if (v > p) p = v; } return p; };
+  function trackPeaks(t) {
+    const n = Math.ceil(t.len / BLOCK), min = new Float32Array(n), max = new Float32Array(n);
+    for (let b = 0; b < n; b++) {
+      let lo = 1, hi = -1;
+      for (const c of t.ch) for (let i = b * BLOCK, e = Math.min(t.len, i + BLOCK); i < e; i++) { const v = c[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      min[b] = lo > hi ? 0 : lo; max[b] = lo > hi ? 0 : hi;
+    }
+    return { min, max };
+  }
+  function retrack() {
+    tracksVer++;
+    if (play) { const pos = playPos(); stopPlay(); if (!sel) cursor = clampT(pos); startPlay(); }
+    draw();
+  }
+  $("#addTrackBtn").onclick = () => $("#trackFile").click();
+  $("#trackFile").addEventListener("change", async () => {
+    const files = [...$("#trackFile").files].filter(isAudioFile);
+    $("#trackFile").value = "";
+    if (!files.length) return;
+    stopPlay();
+    toast("Adding " + files.length + (files.length > 1 ? " tracks…" : " track…"));
+    const added = [];
+    for (const f of files) {
+      try {
+        const ch = bufToCh(await decodeFile(f));
+        const t = { id: Math.random().toString(36).slice(2), name: stem(f.name), ch, len: ch[0].length, start: sel ? sel.a : cursor, db: 0, loop: false, mute: false, color: TRACK_COLORS[(tracks.length + added.length) % TRACK_COLORS.length] };
+        t.peaks = trackPeaks(t);
+        added.push(t);
+      } catch (e) { toast("Couldn't open " + f.name + ". It may be damaged or in a format the browser can't read.", true); }
+    }
+    if (!added.length) return;
+    pushUndo(snapshot());
+    tracks = [...tracks, ...added];
+    renderTracks();
+    retrack();
+    toast("Added " + added.map((t) => t.name).join(", ") + " at " + fmtTime(added[0].start / A.rate, true) + ". Drag its strip to move it.");
+  });
+  $("#mixBtn").onclick = () => {
+    if (!active().length) return toast("All tracks are muted, so there is nothing to mix in.");
+    const n = active().length;
+    const ch = mixRange(0, totalLen());
+    commit(ch, null, cursor, "Mixed " + n + (n > 1 ? " tracks" : " track") + " into the main audio" + (peakOfCh(ch) > 1 ? ". Some parts are too loud: try Normalize" : ""), { tracks: [], map: (x) => x });
+  };
+  function renderTracks() {
+    const box = $("#tracks");
+    box.replaceChildren();
+    tracks.forEach((t) => {
+      const row = document.createElement("div");
+      row.className = "trk" + (t.mute ? " muted" : "");
+      row.innerHTML = `<div class="trk-top">
+          <span class="trk-name"><span class="dot"></span><span class="nm"></span></span>
+          <label>Start <input type="text" class="trk-start" inputmode="text" aria-label="Track start time"></label>
+          <button class="btn small trk-here" type="button" title="Start this track at the play cursor">Start at cursor</button>
+          <label>Volume <input type="range" class="trk-vol" min="-30" max="10" step="1" aria-label="Track volume"><output class="trk-db"></output></label>
+          <label class="check"><input type="checkbox" class="trk-loop"> Loop</label>
+          <label class="check"><input type="checkbox" class="trk-mute"> Mute</label>
+          <span class="grow"></span>
+          <button class="btn small danger trk-rm" type="button">Remove</button>
+        </div>
+        <div class="trk-lane" title="Drag to move this track"><canvas></canvas></div>`;
+      row.querySelector(".dot").style.background = t.color;
+      row.querySelector(".nm").textContent = t.name;
+      const startIn = row.querySelector(".trk-start"), vol = row.querySelector(".trk-vol"), dbOut = row.querySelector(".trk-db");
+      // A trim can leave a track starting before 0:00; it shows as a negative time
+      const showStart = () => { if (document.activeElement !== startIn) startIn.value = (t.start < 0 ? "-" : "") + fmtTime(Math.abs(t.start) / A.rate, true); };
+      // Every change to a track can be undone
+      const change = (fn) => { pushUndo(snapshot()); fn(); retrack(); };
+      const showDb = () => { dbOut.value = (t.db > 0 ? "+" : "") + t.db + " dB"; };
+      t.showStart = showStart;
+      showStart();
+      vol.value = t.db; showDb();
+      row.querySelector(".trk-loop").checked = t.loop;
+      row.querySelector(".trk-mute").checked = t.mute;
+      startIn.addEventListener("change", () => {
+        const v = parseTime(startIn.value);
+        if (v == null || Number.isNaN(v)) { toast("Write a time like 1:05.50 or 65.5.", true); startIn.blur(); showStart(); return; }
+        startIn.blur();
+        change(() => (t.start = Math.max(0, Math.round(v * A.rate))));
+        showStart();
+      });
+      startIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); startIn.blur(); } });
+      row.querySelector(".trk-here").onclick = () => { change(() => (t.start = sel ? sel.a : cursor)); showStart(); };
+      vol.addEventListener("input", () => { dbOut.value = (+vol.value > 0 ? "+" : "") + vol.value + " dB"; });
+      vol.addEventListener("change", () => { change(() => (t.db = +vol.value)); showDb(); });
+      row.querySelector(".trk-loop").addEventListener("change", (e) => change(() => (t.loop = e.target.checked)));
+      row.querySelector(".trk-mute").addEventListener("change", (e) => { change(() => (t.mute = e.target.checked)); row.classList.toggle("muted", t.mute); });
+      row.querySelector(".trk-rm").onclick = () => { pushUndo(snapshot()); tracks = tracks.filter((x) => x !== t); renderTracks(); retrack(); toast("Removed " + t.name + ". Undo brings it back."); };
+      // Drag the strip to move the track in time
+      const lane = row.querySelector(".trk-lane");
+      let d = null;
+      lane.addEventListener("pointerdown", (e) => { if (e.button && e.button !== 0) return; lane.setPointerCapture(e.pointerId); d = { x0: e.clientX, s0: t.start, moved: false }; });
+      lane.addEventListener("pointermove", (e) => {
+        if (!d) return;
+        if (!d.moved && Math.abs(e.clientX - d.x0) < 3) return;
+        d.moved = true;
+        t.start = Math.max(Math.min(0, d.s0), Math.round(d.s0 + (e.clientX - d.x0) * view.spp));
+        showStart(); draw();
+      });
+      const up = () => {
+        if (d && d.moved) {
+          // Record the move for undo with the track where it started
+          const snap = snapshot();
+          snap.tracks = snap.tracks.map((x) => (x.id === t.id ? { ...x, start: d.s0 } : x));
+          pushUndo(snap);
+          retrack();
+        }
+        d = null;
+      };
+      lane.addEventListener("pointerup", up);
+      lane.addEventListener("pointercancel", up);
+      t.row = row; t.canvas = lane.querySelector("canvas"); t.lane = lane;
+      box.append(row);
+    });
+    $("#mixBtn").hidden = !tracks.length;
+    $("#tracksNote").textContent = tracks.length ? "Drag a strip to move a track. Playing and saving mix every track that isn't muted." : "Layer music or another voice over the main audio.";
+    layoutLanes();
+    draw();
+  }
+  function layoutLanes() {
+    for (const t of tracks) {
+      if (!t.lane) continue;
+      const r = t.lane.getBoundingClientRect();
+      t.cw = Math.max(1, Math.round(r.width)); t.chh = Math.max(1, Math.round(r.height));
+      t.canvas.width = t.cw * dpr; t.canvas.height = t.chh * dpr;
+    }
+  }
+  function laneRange(t, p0, p1) {
+    // min/max of track samples p0..p1, wrapping around for loops
+    let lo = 0, hi = 0;
+    const take = (a, b) => {
+      for (let bl = Math.floor(a / BLOCK), e = Math.min(t.peaks.min.length, Math.ceil(b / BLOCK)); bl < e; bl++) { if (t.peaks.min[bl] < lo) lo = t.peaks.min[bl]; if (t.peaks.max[bl] > hi) hi = t.peaks.max[bl]; }
+    };
+    if (p1 - p0 >= t.len) take(0, t.len);
+    else if (p1 > t.len) { take(p0, t.len); take(0, p1 - t.len); }
+    else take(p0, Math.max(p1, p0 + 1));
+    return [lo, hi];
+  }
+  function drawLanes() {
+    for (const t of tracks) {
+      if (!t.canvas) continue;
+      t.showStart && t.showStart();
+      const g = t.canvas.getContext("2d"), w = t.cw, h = t.chh;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      const x0 = sToX(t.start), x1 = sToX(tEnd(t));
+      g.fillStyle = t.color;
+      g.globalAlpha = 0.14;
+      g.fillRect(Math.max(-2, x0), 3, Math.min(w + 4, x1) - Math.max(-2, x0), h - 6);
+      g.globalAlpha = 0.9;
+      const mid = h / 2, amp = h / 2 - 6;
+      for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, x1); x++) {
+        const p0 = Math.floor(view.start + x * view.spp - t.start), p1 = Math.floor(view.start + (x + 1) * view.spp - t.start);
+        if (p1 < 0) continue;
+        const a = ((Math.max(0, p0) % t.len) + t.len) % t.len;
+        const [lo, hi] = laneRange(t, a, a + Math.max(1, p1 - Math.max(0, p0)));
+        g.fillRect(x, mid - hi * amp, 1, Math.max(1, (hi - lo) * amp));
+      }
+      g.globalAlpha = 1;
+      // edges and loop seams
+      g.fillRect(Math.round(x0), 2, 2, h - 4);
+      if (t.loop) for (let k = t.start + t.len; k < tEnd(t); k += t.len) { const x = Math.round(sToX(k)); if (x > 0 && x < w) { g.globalAlpha = 0.5; g.fillRect(x, 6, 1, h - 12); g.globalAlpha = 1; } }
+      if (play) { const px = Math.round(sToX(playPos())); if (px >= 0 && px <= w) { g.fillStyle = colors.danger; g.fillRect(px, 0, 2, h); } }
+    }
+  }
+
+  /* ---------- playback ---------- */
+  let play = null;
+  function getBuffer() {
+    const mixing = active().length > 0;
+    const key = A.version + ":" + (mixing ? tracksVer : "solo");
+    if (bufCache && bufCache.key === key) return bufCache.buf;
+    const ch = mixing ? mixRange(0, totalLen()) : A.ch;
+    const ctx = getCtx();
+    const buf = ctx.createBuffer(ch.length, Math.max(1, ch[0].length), A.rate);
+    ch.forEach((c, i) => buf.copyToChannel(c, i));
+    return (bufCache = { key, buf }).buf;
+  }
+  function playPos() {
+    if (!play) return cursor;
+    const el = (actx.currentTime - play.t0) * A.rate;
+    if (play.loop) return play.from + (el % (play.to - play.from));
+    return Math.min(play.to, play.from + el);
+  }
+  function startPlay() {
+    if (!A.len) return;
+    const ctx = getCtx();
+    ctx.resume();
+    const src = ctx.createBufferSource();
+    src.buffer = getBuffer();
+    src.connect(ctx.destination);
+    let from, to;
+    if (sel) { from = sel.a; to = sel.b; }
+    else { to = active().length ? totalLen() : A.len; from = cursor >= to - 1 ? 0 : cursor; }
+    const loop = !!sel && $("#loopBtn").getAttribute("aria-pressed") === "true";
+    if (loop) { src.loop = true; src.loopStart = from / A.rate; src.loopEnd = to / A.rate; src.start(0, from / A.rate); }
+    else src.start(0, from / A.rate, (to - from) / A.rate);
+    play = { src, t0: ctx.currentTime, from, to, loop };
+    src.onended = () => { if (play && play.src === src) stopPlay(); };
+    setPlayIcon(true);
+    tick();
+  }
+  function stopPlay() {
+    if (!play) return;
+    const p = play;
+    play = null;
+    try { p.src.onended = null; p.src.stop(); } catch (e) { /* already stopped */ }
+    setPlayIcon(false);
+    draw();
+  }
+  function setPlayIcon(on) {
+    const b = $("#playBtn");
+    b.querySelector("use").setAttribute("href", on ? "#i-pause" : "#i-play");
+    b.setAttribute("aria-label", on ? "Pause (Space)" : "Play (Space)");
+  }
+  function tick() {
+    if (!play) return;
+    const pos = playPos();
+    // Keep the playhead on screen
+    const x = sToX(pos);
+    if (x > W - 20 || x < 0) { view.start = pos - W * view.spp * 0.1; clampView(); }
+    draw();
+    requestAnimationFrame(tick);
+  }
+  $("#playBtn").onclick = () => {
+    if (play) {
+      // Pause keeps the place when nothing is selected
+      const pos = playPos();
+      stopPlay();
+      if (!sel) cursor = clampT(pos);
+      draw();
+    } else startPlay();
+  };
+  $("#stopBtn").onclick = () => { stopPlay(); if (!sel) cursor = 0; draw(); };
+  $("#loopBtn").onclick = () => {
+    const b = $("#loopBtn"), on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(on));
+    if (play) { stopPlay(); startPlay(); }
+    toast(on ? "Loop on: the selection repeats" : "Loop off");
+  };
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener("keydown", (e) => {
+    if ($("#editor").hidden || document.querySelector("dialog[open]")) return;
+    if (e.target.closest("input, select, textarea")) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); $("#playBtn").click(); }
+    else if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? $("#redoBtn").click() : $("#undoBtn").click(); }
+    else if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); $("#redoBtn").click(); }
+    else if (mod && e.key.toLowerCase() === "c") { if (sel) { e.preventDefault(); copySel(); } }
+    else if (mod && e.key.toLowerCase() === "v") { if (clip) { e.preventDefault(); pasteClip(); } }
+    else if (mod && e.key.toLowerCase() === "a") { e.preventDefault(); $("#selAll").click(); }
+    else if (e.key === "Delete" || e.key === "Backspace") { if (sel) { e.preventDefault(); cutSel(); } }
+    else if (e.key === "Escape") { sel = null; draw(); }
+    else if (e.key === "?") helpDlg.showModal();
+    else if (!mod && e.key.toLowerCase() === "s") { e.preventDefault(); splitHere(); }
+    else if (e.key === "+" || e.key === "=") zoomAt(0.5, cursorPx());
+    else if (e.key === "-") zoomAt(2, cursorPx());
+    else if (e.key === "Home") { cursor = 0; sel = null; view.start = 0; clampView(); draw(); }
+    else if (e.key === "End") { cursor = A.len; sel = null; view.start = A.len; clampView(); draw(); }
+  });
+
+  /* ---------- export ---------- */
+  function encodeWav(ch, rate) {
+    const n = ch[0].length, nc = ch.length, bytes = n * nc * 2;
+    const buf = new ArrayBuffer(44 + bytes), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + bytes, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * nc * 2, true); v.setUint16(32, nc * 2, true); v.setUint16(34, 16, true);
+    w(36, "data"); v.setUint32(40, bytes, true);
+    const out = new Int16Array(buf, 44);
+    for (let i = 0, k = 0; i < n; i++) for (let c = 0; c < nc; c++, k++) {
+      const s = Math.max(-1, Math.min(1, ch[c][i]));
+      out[k] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return new Uint8Array(buf);
+  }
+  fillAudioFormats($("#exFmt"), "mp3");
+  function syncEx() {
+    const f = AUDIO_OUT[$("#exFmt").value];
+    $("#exBrField").hidden = !f.lossy;
+    $("#exDepthField").hidden = !f.depth;
+    $("#exNote").textContent = f.maxLen ? "iPhone ringtones are cut at 0:40." : "";
+  }
+  $("#exFmt").addEventListener("change", syncEx);
+  syncEx();
+  /* Turn channels into a file. 16-bit WAV is made here; everything else goes through the audio engine. */
+  async function encodeAudio(ch, fmt, onProgress, onLoad) {
+    const depth = +$("#exDepth").value, kbps = +$("#exBr").value;
+    if (fmt === "wav" && depth === 16) return { data: encodeWav(ch, A.rate), ext: "wav" };
+    const nc = ch.length, n = ch[0].length;
+    const inter = new Float32Array(n * nc);
+    for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) inter[i * nc + c] = ch[c][i];
+    const out = audioOut(fmt, { kbps, depth, srcRate: A.rate });
+    const dur = n / A.rate;
+    const lim = out.maxLen && dur > out.maxLen ? ["-t", String(out.maxLen)] : [];
+    const data = await withFFmpeg(async (ff) => {
+      await ff.writeFile("edit.raw", new Uint8Array(inter.buffer));
+      const name = "out." + out.ext;
+      try {
+        await execWithProgress(ff, ["-hide_banner", "-y", "-f", "f32le", "-ar", String(A.rate), "-ac", String(nc), "-i", "edit.raw", ...lim, ...out.args, name], lim.length ? out.maxLen : dur, onProgress);
+        return await ff.readFile(name);
+      } finally { await safeDelete(ff, "edit.raw"); await safeDelete(ff, "out." + out.ext); }
+    }, onLoad);
+    return { data, ext: out.ext, cut: lim.length > 0 };
+  }
+  const outLen = () => (active().length ? totalLen() : A.len);
+  const getRange = (a, b) => (active().length ? mixRange(a, b) : A.ch.map((c) => c.subarray(a, b)));
+  async function saving(btn, label, job) {
+    const prog = $("#exProg");
+    savingNow = true;
+    $("#exBtn").disabled = $("#partsBtn").disabled = true;
+    prog.hidden = false;
+    prog.firstElementChild.style.width = "0%";
+    try { await job((p) => (prog.firstElementChild.style.width = Math.round(p * 100) + "%"), (t) => (btn.lastChild.textContent = t)); }
+    catch (e) {
+      console.warn(e);
+      toast("Couldn't save as " + $("#exFmt").selectedOptions[0].textContent.split(" (")[0] + ". Try WAV, or check your connection (the audio engine downloads the first time).", true);
+    } finally {
+      savingNow = false;
+      $("#exBtn").disabled = $("#partsBtn").disabled = false;
+      btn.lastChild.textContent = label;
+      prog.hidden = true;
+      syncTimes();
+    }
+  }
+  $("#exBtn").onclick = () => {
+    if (!A.len) return;
+    const fmt = $("#exFmt").value;
+    const only = $("#exSel").checked && sel;
+    const ch = only ? getRange(sel.a, sel.b) : getRange(0, outLen());
+    const clips = active().length && peakOfCh(ch) > 1;
+    return saving($("#exBtn"), "Save audio", async (prog, say) => {
+      if (fmt !== "wav") say("Saving…");
+      const r = await encodeAudio(ch, fmt, prog, (p) => say("Downloading engine " + Math.round(p * 100) + "%"));
+      deliver(A.name + (only ? " (part)" : "") + "." + r.ext, new Blob([r.data], { type: MIME[r.ext] || "application/octet-stream" }));
+      if (r.cut) toast("Saved the first 40 seconds: the most an iPhone ringtone can be.");
+      if (clips) setTimeout(() => toast("Some parts of the mix are too loud and may crackle. Lower a track's volume, or Mix down and Normalize.", true), 2700);
+    });
+  };
+  $("#partsBtn").onclick = () => {
+    if (!splits.length) return;
+    const fmt = $("#exFmt").value;
+    const bounds = [0, ...splits, outLen()];
+    // Every part is taken now, so edits made while saving don't change what gets saved
+    const parts = bounds.slice(1).map((b, i) => getRange(bounds[i], b));
+    const name = A.name;
+    return saving($("#partsBtn"), "Save parts", async (prog, say) => {
+      const files = [];
+      let cut = 0;
+      for (let i = 0; i < parts.length; i++) {
+        say(`Part ${i + 1} of ${parts.length}…`);
+        const r = await encodeAudio(parts[i], fmt, (p) => prog((i + p) / parts.length), (p) => say("Downloading engine " + Math.round(p * 100) + "%"));
+        if (r.cut) cut++;
+        files.push({ name: `${name} - part ${String(i + 1).padStart(2, "0")}.${r.ext}`, blob: new Blob([r.data], { type: MIME[r.ext] || "application/octet-stream" }) });
+      }
+      say("Making the zip…");
+      await zipAll(files, name + " - " + files.length + " parts.zip");
+      if (cut) setTimeout(() => toast(cut + (cut > 1 ? " parts were" : " part was") + " longer than 40 s and cut at 0:40, the most an iPhone ringtone can be."), 2700);
+    });
+  };
+  // Leaving with unsaved edits
+  window.addEventListener("beforeunload", (e) => { if (undo.length || tracks.length) { e.preventDefault(); e.returnValue = ""; } });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Video Converter · My Tools</title>
+<meta name="description" content="Convert MKV to MP4 and between MP4, WebM, MOV, AVI, GIF and audio formats in your browser. Files never leave your device.">
+<meta name="author" content="morishan">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/kit.css">
+<script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <span class="crumb">Video converter</span>
+</header>
+
+<main>
+  <div>
+    <h1>Video converter</h1>
+    <p class="lede">MKV to MP4, and any of MP4, WebM, MOV, MKV, AVI, GIF, or pull the sound out as MP3, M4A or WAV. Conversion runs on your device; nothing is uploaded.</p>
+  </div>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose video files">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+    <strong>Choose videos or drop them here</strong>
+    <p>MKV, MP4, MOV, AVI, WebM, FLV, WMV, TS, 3GP and more. You can add several at once.</p>
+  </div>
+  <input type="file" id="file" accept="video/*,.mkv,.avi,.flv,.wmv,.ts,.m2ts,.mts,.3gp,.m4v,.vob,.ogv,.mpg,.mpeg" multiple hidden>
+
+  <section class="card" aria-labelledby="setH">
+    <h2 id="setH">Settings</h2>
+    <div class="fields">
+      <div class="field">
+        <label for="fmt">Convert to</label>
+        <select id="fmt">
+          <optgroup label="Video">
+            <option value="mp4" selected>MP4 (plays everywhere)</option>
+            <option value="webm">WebM</option>
+            <option value="mov">MOV</option>
+            <option value="mkv">MKV</option>
+            <option value="avi">AVI</option>
+            <option value="gif">GIF (animation, no sound)</option>
+          </optgroup>
+          <optgroup label="Sound only">
+            <option value="mp3">MP3</option>
+            <option value="m4a">M4A</option>
+            <option value="wav">WAV</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mode">Method</label>
+        <select id="mode">
+          <option value="auto" selected>Fastest that works</option>
+          <option value="encode">Always re-encode</option>
+        </select>
+        <small id="modeHelp">Keeps the original picture when the new format allows it, which takes seconds. Otherwise it re-encodes.</small>
+      </div>
+      <div class="field" data-for="video">
+        <label for="res">Size</label>
+        <select id="res">
+          <option value="0" selected>Keep original</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+        </select>
+      </div>
+      <div class="field" data-for="video">
+        <label for="quality">Quality</label>
+        <select id="quality">
+          <option value="high">High</option>
+          <option value="medium" selected>Balanced</option>
+          <option value="small">Smallest file</option>
+        </select>
+      </div>
+      <div class="field" data-for="gif" hidden>
+        <label for="gifW">GIF width</label>
+        <select id="gifW">
+          <option value="320">320 px</option>
+          <option value="480" selected>480 px</option>
+          <option value="640">640 px</option>
+        </select>
+      </div>
+      <div class="field" data-for="gif" hidden>
+        <label for="gifFps">Frames per second</label>
+        <select id="gifFps">
+          <option value="8">8</option>
+          <option value="12" selected>12</option>
+          <option value="15">15</option>
+        </select>
+      </div>
+      <div class="field" data-for="audio" hidden>
+        <label for="abr">Sound quality</label>
+        <select id="abr">
+          <option value="128">128 kbps</option>
+          <option value="192" selected>192 kbps</option>
+          <option value="256">256 kbps</option>
+          <option value="320">320 kbps</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">Cut (optional)</span>
+        <div class="inline">
+          <input type="text" id="tStart" inputmode="text" placeholder="Start 0:00" aria-label="Start time" style="width:110px">
+          <input type="text" id="tEnd" inputmode="text" placeholder="End" aria-label="End time" style="width:110px">
+        </div>
+        <small>Minutes:seconds, like 1:30.</small>
+      </div>
+      <div class="field" data-for="video">
+        <span class="label">Sound</span>
+        <label class="check"><input type="checkbox" id="mute"> Remove sound</label>
+      </div>
+      <div class="field" data-for="video gif">
+        <label for="rot">Turn or flip</label>
+        <select id="rot">
+          <option value="" selected>Leave as it is</option>
+          <option value="cw">Turn right 90°</option>
+          <option value="ccw">Turn left 90°</option>
+          <option value="180">Turn upside down</option>
+          <option value="hflip">Mirror left to right</option>
+          <option value="vflip">Flip top to bottom</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="speed">Speed</label>
+        <select id="speed">
+          <option value="0.5">0.5× (slow motion)</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2× (fast)</option>
+        </select>
+      </div>
+      <div class="field" data-for="video">
+        <label for="fps">Frame rate</label>
+        <select id="fps">
+          <option value="0" selected>Keep original</option>
+          <option value="60">60 fps</option>
+          <option value="30">30 fps</option>
+          <option value="24">24 fps</option>
+          <option value="15">15 fps</option>
+        </select>
+      </div>
+      <div class="field" data-for="video">
+        <label for="targetMB">Fit into (optional)</label>
+        <div class="inline"><input type="number" id="targetMB" min="1" step="1" placeholder="no limit"> <span>MB</span></div>
+        <small>For sending by email or chat. Re-encodes to about this size.</small>
+      </div>
+    </div>
+  </section>
+
+  <div class="engine" id="engine" hidden>
+    <span id="engineText">Downloading the video engine (about 31 MB, only the first time)…</span>
+    <div class="bar"><i id="engineBar"></i></div>
+  </div>
+
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <button class="btn" id="stop" type="button" hidden>Stop</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear list</button>
+  </div>
+  <div class="list" id="list" aria-live="polite"></div>
+
+  <p class="note">Re-encoding runs on one processor core in the browser, so it is slower than desktop apps: a few minutes of HD video can take several minutes. Changing MKV to MP4 is usually instant because the picture is copied, not re-encoded. Very large files (over about 1.5 GB) may run out of browser memory.</p>
+</main>
+
+<footer class="foot"><span>Files stay on your device.</span><span>Made by <b>morishan</b></span></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/kit.js"></script>
+<script>
+(() => {
+  const { $, toast, fmtBytes, fmtTime, parseTime, stem, ext, deliver, zipAll, dropzone, withFFmpeg, stopFFmpeg, probe, execWithProgress, safeDelete, mountInput, MIME } = Kit;
+  const AUDIO = ["mp3", "m4a", "wav"];
+  const CRF = { high: 20, medium: 25, small: 31 };
+  const VP8Q = { high: 8, medium: 16, small: 30 };
+  const items = [];
+  let running = false, stopAsked = false;
+
+  const fmtSel = $("#fmt");
+  function syncFields() {
+    const f = fmtSel.value;
+    const audio = AUDIO.includes(f), gif = f === "gif";
+    const kind = audio ? "audio" : gif ? "gif" : "video";
+    document.querySelectorAll("[data-for]").forEach((el) => (el.hidden = !el.dataset.for.split(" ").includes(kind) || (el.dataset.for === "audio" && f === "wav")));
+    $("#mode").closest(".field").hidden = gif || f === "wav";
+  }
+  fmtSel.addEventListener("change", syncFields);
+  syncFields();
+
+  dropzone($("#drop"), $("#file"), (files) => {
+    let added = 0;
+    for (const file of files) {
+      if (!/^(video|audio)\//.test(file.type) && !/\.(mkv|avi|flv|wmv|ts|m2ts|mts|3gp|m4v|vob|ogv|mpe?g|mov|mp4|webm)$/i.test(file.name)) continue;
+      addItem(file);
+      added++;
+    }
+    if (!added) toast("Those files don't look like videos.", true);
+  });
+
+  function addItem(file) {
+    const el = document.createElement("div");
+    el.className = "item";
+    el.innerHTML = `<div style="min-width:0"><div class="name"></div><div class="meta state"></div></div>
+      <div class="acts"><button class="btn small" data-act="dl" type="button" hidden>Download</button><button class="btn small icon" data-act="rm" type="button" aria-label="Remove"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="bar"><i></i></div>`;
+    el.querySelector(".name").textContent = file.name;
+    const it = { file, el, status: "ready", out: null };
+    setState(it, fmtBytes(file.size) + " · ready");
+    readInfo(it);
+    el.querySelector('[data-act="rm"]').onclick = () => {
+      if (it.status === "working") return toast("Stop the conversion first.");
+      items.splice(items.indexOf(it), 1);
+      if (it.url) URL.revokeObjectURL(it.url);
+      el.remove();
+      syncBar();
+    };
+    el.querySelector('[data-act="dl"]').onclick = () => it.out && deliver(it.out.name, it.out.blob);
+    items.push(it);
+    $("#list").append(el);
+    syncBar();
+  }
+  /* Length and picture size, read by the browser where it can play the file */
+  function readInfo(it) {
+    const v = document.createElement("video");
+    const url = URL.createObjectURL(it.file);
+    const done = () => { URL.revokeObjectURL(url); v.removeAttribute("src"); v.load(); };
+    v.preload = "metadata";
+    v.muted = true;
+    v.onloadedmetadata = () => {
+      const bits = [fmtBytes(it.file.size)];
+      if (isFinite(v.duration) && v.duration > 0) bits.push(fmtTime(v.duration));
+      if (v.videoWidth) bits.push(v.videoWidth + "×" + v.videoHeight);
+      it.info = bits.join(" · ");
+      if (it.status === "ready") setState(it, it.info + " · ready");
+      done();
+    };
+    v.onerror = done;
+    v.src = url;
+  }
+  function setState(it, text, cls) {
+    const s = it.el.querySelector(".state");
+    s.textContent = text;
+    s.className = "meta state" + (cls ? " " + cls : "");
+  }
+  const setBar = (it, p) => (it.el.querySelector(".bar > i").style.width = Math.round(p * 100) + "%");
+  function syncBar() {
+    $("#queueBar").hidden = !items.length;
+    $("#go").hidden = running;
+    $("#stop").hidden = !running;
+    $("#go").disabled = !items.some((i) => i.status !== "working");
+    $("#zip").hidden = items.filter((i) => i.out).length < 2 || running;
+    $("#clear").disabled = running;
+  }
+
+  $("#go").onclick = runAll;
+  $("#stop").onclick = () => { stopAsked = true; stopFFmpeg(); };
+  $("#clear").onclick = () => { items.forEach((i) => i.url && URL.revokeObjectURL(i.url)); items.length = 0; $("#list").innerHTML = ""; syncBar(); };
+  $("#zip").onclick = () => zipAll(items.filter((i) => i.out).map((i) => i.out), "converted-videos.zip");
+
+  function targetMB() {
+    const raw = $("#targetMB").value.trim();
+    if (!raw || $("#targetMB").closest(".field").hidden) return 0;
+    const v = +raw;
+    if (!(v >= 1 && v <= 4000)) throw new Error("Fit into: write a size from 1 to 4000 MB.");
+    return v;
+  }
+  function readSettings() {
+    const start = parseTime($("#tStart").value), end = parseTime($("#tEnd").value);
+    if (Number.isNaN(start) || Number.isNaN(end)) throw new Error("Write cut times like 1:30 or 90.");
+    if (start != null && end != null && end <= start) throw new Error("The cut end must be after the start.");
+    return {
+      fmt: fmtSel.value, mode: $("#mode").value, res: +$("#res").value, quality: $("#quality").value,
+      gifW: +$("#gifW").value, gifFps: +$("#gifFps").value, abr: +$("#abr").value, start, end,
+      // Hidden settings don't apply to this format
+      rot: $("#rot").closest(".field").hidden ? "" : $("#rot").value, speed: +$("#speed").value,
+      fps: $("#fps").closest(".field").hidden ? 0 : +$("#fps").value, mute: !$("#mute").closest(".field").hidden && $("#mute").checked, targetMB: targetMB(),
+    };
+  }
+
+  async function runAll() {
+    let opts;
+    try { opts = readSettings(); } catch (e) { return toast(e.message, true); }
+    running = true; stopAsked = false; syncBar();
+    for (const it of [...items]) {
+      if (stopAsked) break;
+      if (!items.includes(it)) continue;
+      if (it.status === "done" && it.doneKey === JSON.stringify(opts)) continue;
+      await convert(it, opts);
+    }
+    running = false;
+    $("#engine").hidden = true;
+    syncBar();
+  }
+
+  /* Build ffmpeg arguments. copy=true keeps the original streams where the target allows. */
+  const ROT = { cw: "transpose=1", ccw: "transpose=2", "180": "hflip,vflip", hflip: "hflip", vflip: "vflip" };
+  /* Changes to the picture or timing mean every frame has to be re-encoded */
+  const needsEncode = (o) => !!(o.rot || o.speed !== 1 || o.fps || o.targetMB);
+  function plan(info, o, copy, outDur) {
+    const v = info.streams.find((s) => s.kind === "video" && !s.cover);
+    const audios = info.streams.filter((s) => s.kind === "audio");
+    const subs = info.streams.filter((s) => s.kind === "subtitle");
+    const a = [];
+    const f = o.fmt;
+    if (AUDIO.includes(f)) {
+      if (!audios.length) throw new Error("This video has no sound to save.");
+      a.push("-map", "0:" + audios[0].index, "-vn", "-sn", "-dn");
+      if (o.speed !== 1) { a.push("-af", "atempo=" + o.speed); copy = false; }
+      const ac = audios[0].codec;
+      if (f === "mp3") a.push(...(copy && ac === "mp3" ? ["-c:a", "copy"] : ["-c:a", "libmp3lame", "-b:a", o.abr + "k"]));
+      else if (f === "m4a") a.push(...(copy && ac === "aac" ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", o.abr + "k"]), "-movflags", "+faststart");
+      else a.push("-c:a", "pcm_s16le");
+      return a;
+    }
+    if (!v) throw new Error("No video picture found in this file.");
+    if (f === "gif") {
+      a.push("-map", "0:" + v.index, "-an", "-sn",
+        "-vf", `${o.rot ? ROT[o.rot] + "," : ""}${o.speed !== 1 ? "setpts=PTS/" + o.speed + "," : ""}fps=${o.gifFps},scale='min(${o.gifW},iw)':-2:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=4`,
+        "-loop", "0");
+      return a;
+    }
+    // The size applies to the short side, so phone videos filmed upright shrink correctly too
+    const short = Math.min(v.width || 0, v.height || 0);
+    const scale = o.res && (!short || short > o.res);
+    if (needsEncode(o)) copy = false;
+    const vOk = { mp4: ["h264", "hevc", "mpeg4", "av1"], mov: ["h264", "hevc", "mpeg4", "prores", "mjpeg"], webm: ["vp8", "vp9", "av1"], mkv: null, avi: ["mpeg4", "h264", "mjpeg", "msmpeg4v3", "mpeg2video", "mpeg1video"] }[f];
+    const aOk = { mp4: ["aac", "mp3", "ac3", "eac3"], mov: ["aac", "mp3", "ac3", "alac", "pcm_s16le"], webm: ["opus", "vorbis"], mkv: null, avi: ["mp3", "ac3", "pcm_s16le", "mp2"] }[f];
+    const copyV = copy && !scale && (!vOk || vOk.includes(v.codec));
+    a.push("-map", "0:" + v.index);
+    if (!o.mute) audios.forEach((s) => a.push("-map", "0:" + s.index));
+    if (copyV) {
+      a.push("-c:v", "copy");
+      if (v.codec === "hevc" && (f === "mp4" || f === "mov")) a.push("-tag:v", "hvc1");
+    } else {
+      // Fit into N MB: share the space between picture and sound
+      const audioK = o.mute || !audios.length ? 0 : f === "webm" ? 128 : f === "avi" ? 192 : 160;
+      const vK = o.targetMB ? Math.max(60, Math.floor((o.targetMB * 8192 * 0.96) / Math.max(0.5, outDur) - audioK)) : 0;
+      const rate = vK ? ["-b:v", vK + "k", "-maxrate", Math.round(vK * 1.4) + "k", "-bufsize", vK * 2 + "k"] : null;
+      if (f === "webm") a.push("-c:v", "libvpx", ...(rate || ["-b:v", "0", "-crf", String(VP8Q[o.quality] + 4), "-qmin", String(VP8Q[o.quality])]), "-deadline", "realtime", "-cpu-used", "8", "-pix_fmt", "yuv420p");
+      else if (f === "avi") a.push("-c:v", "mpeg4", ...(rate || ["-q:v", { high: "3", medium: "5", small: "9" }[o.quality]]), "-tag:v", "XVID");
+      else a.push("-c:v", "libx264", "-preset", "veryfast", ...(rate || ["-crf", String(CRF[o.quality])]), "-pix_fmt", "yuv420p");
+      const vf = [];
+      if (scale) vf.push(`scale='if(gt(iw,ih),-2,${o.res})':'if(gt(iw,ih),${o.res},-2)'`);
+      if (o.rot) vf.push(ROT[o.rot]);
+      if (o.speed !== 1) vf.push("setpts=PTS/" + o.speed);
+      if (o.fps) vf.push("fps=" + o.fps);
+      // Encoders need even width and height; screen recordings are often odd
+      if (!scale) vf.push("scale=trunc(iw/2)*2:trunc(ih/2)*2");
+      if (vf.length) a.push("-vf", vf.join(","));
+    }
+    if (o.mute || !audios.length) a.push("-an");
+    else {
+      const allOk = copy && audios.every((s) => !aOk || aOk.includes(s.codec));
+      if (o.speed !== 1) a.push("-af", "atempo=" + o.speed);
+      if (allOk && o.speed === 1) a.push("-c:a", "copy");
+      // ffmpeg's own Opus encoder: the libopus build in the engine crashes on stereo
+      else if (f === "webm") a.push("-c:a", "opus", "-strict", "-2", "-ar", "48000", "-b:a", "128k");
+      else if (f === "avi") a.push("-c:a", "libmp3lame", "-b:a", "192k");
+      else a.push("-c:a", "aac", "-b:a", "160k");
+    }
+    // Subtitles: MKV keeps them as they are; MP4/MOV take text subtitles only.
+    const textSubs = ["subrip", "ass", "ssa", "mov_text", "webvtt", "text"];
+    if (o.speed !== 1) a.push("-sn");
+    else if (f === "mkv" && subs.length) {
+      // MKV can't hold MP4-style (mov_text) subtitles, so those become SRT
+      subs.forEach((s, k) => a.push("-map", "0:" + s.index, "-c:s:" + k, s.codec === "mov_text" ? "srt" : "copy"));
+    }
+    else if ((f === "mp4" || f === "mov") && subs.length && subs.every((s) => textSubs.includes(s.codec))) { subs.forEach((s) => a.push("-map", "0:" + s.index)); a.push("-c:s", "mov_text"); }
+    else a.push("-sn");
+    a.push("-dn", "-map_metadata", "0");
+    if (f === "mp4" || f === "mov") a.push("-movflags", "+faststart");
+    return a;
+  }
+
+  async function convert(it, o) {
+    it.status = "working";
+    it.out = null;
+    it.el.className = "item";
+    it.el.querySelector('[data-act="dl"]').hidden = true;
+    it.el.querySelector(".preview")?.remove();
+    if (it.url) { URL.revokeObjectURL(it.url); it.url = null; }
+    setBar(it, 0);
+    setState(it, "Starting…");
+    syncBar();
+    const outName = "out." + o.fmt;
+    try {
+      const loadNote = (p) => { $("#engine").hidden = false; $("#engineBar").style.width = Math.round(p * 100) + "%"; };
+      const result = await withFFmpeg(async (ff) => {
+        $("#engine").hidden = true;
+        const input = await mountInput(ff, it.file);
+        try {
+          setState(it, "Reading the file…");
+          const info = await probe(ff, input.path);
+          if (!info.streams.length) throw new Error("Couldn't read this file. It may be damaged or not a video.");
+          const from = o.start || 0;
+          if (o.targetMB && !info.duration && o.end == null) throw new Error("This video doesn't say how long it is, so “Fit into” can't work out the size. Clear that box, or set a cut end time.");
+          if (info.duration && from >= info.duration) throw new Error("The cut start is after the end of the video.");
+          const to = o.end != null && info.duration ? Math.min(o.end, info.duration) : o.end != null ? o.end : info.duration;
+          const dur = Math.max(0.1, (to || 0) - from);
+          const pre = [...(from ? ["-ss", String(from)] : []), ...(o.end != null ? ["-t", String(dur)] : [])];
+          const outDur = dur / o.speed;
+          const tryCopy = o.mode === "auto" && o.fmt !== "gif" && o.fmt !== "wav" && !needsEncode(o);
+          const run = async (copy) => {
+            await safeDelete(ff, outName);
+            const args = ["-hide_banner", "-y", ...pre, "-i", input.path, ...plan(info, o, copy, outDur), outName];
+            setState(it, copy ? "Converting (fast copy)…" : "Re-encoding… this can take a while");
+            await execWithProgress(ff, args, outDur, (p) => { setBar(it, p); setState(it, (copy ? "Converting" : "Re-encoding") + "… " + Math.round(p * 100) + "%"); });
+            const data = await ff.readFile(outName);
+            await safeDelete(ff, outName);
+            if (!data.length || data.length < 64) throw new Error("empty output");
+            return data;
+          };
+          let data;
+          if (tryCopy) {
+            try { data = await run(true); }
+            catch (e) { if (stopAsked) throw e; data = await run(false); }
+          } else data = await run(false);
+          return data;
+        } finally { await input.release(); }
+      }, loadNote);
+      const name = stem(it.file.name) + "." + o.fmt;
+      const blob = new Blob([result], { type: MIME[o.fmt] || "application/octet-stream" });
+      it.out = { name, blob };
+      it.status = "done";
+      it.doneKey = JSON.stringify(o);
+      it.el.classList.add("done");
+      setBar(it, 1);
+      setState(it, `${fmtBytes(it.file.size)} → ${fmtBytes(blob.size)} · ${name}`, "ok");
+      const dl = it.el.querySelector('[data-act="dl"]');
+      dl.hidden = false;
+      it.url = URL.createObjectURL(blob);
+      const media = document.createElement(AUDIO.includes(o.fmt) ? "audio" : o.fmt === "gif" ? "img" : "video");
+      media.className = "preview";
+      media.src = it.url;
+      if (media.tagName !== "IMG") { media.controls = true; media.preload = "metadata"; media.playsInline = true; }
+      else media.alt = "Converted GIF";
+      // Only show a player for formats this browser can actually play
+      // Only show a player for formats this browser can actually play; drop it if decoding fails
+      if (media.tagName !== "IMG") media.addEventListener("error", () => media.remove());
+      if (media.tagName === "IMG" || media.canPlayType(MIME[o.fmt] || "")) it.el.append(media);
+    } catch (e) {
+      it.status = "failed";
+      it.el.classList.add("failed");
+      setBar(it, 0);
+      const msg = stopAsked ? "Stopped." : /memory|OOM|Aborted|out of bounds/i.test(e && (e.message + (e.log || ""))) ? "The browser ran out of memory. Try a shorter cut or a smaller size." : e && e.message && e.message !== "ffmpeg failed" ? e.message : "Couldn't convert this file. It may be damaged or use a format the engine doesn't know.";
+      setState(it, msg);
+      if (e && e.log) console.warn(e.log);
+      if (!stopAsked && /^Downloading|Couldn't load|Couldn't download|fetch/i.test(e && e.message || "")) toast("The video engine didn't download. Check your connection and try again.", true);
+    }
+    syncBar();
+  }
+})();
+</script>
+</body>
+</html>

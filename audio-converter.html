@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audio Converter · My Tools</title>
+<meta name="description" content="Convert almost any audio to MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AC3, MP2, WavPack or iPhone ringtone, join files into one, or take the sound out of a video. Files never leave your device.">
+<meta name="author" content="morishan">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/kit.css">
+<style>
+  .join-row { margin-top: 14px; font-weight: 600; }
+  .tags { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .tags summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
+  .tag-note { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+</style>
+<script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <span class="crumb">Audio converter</span>
+</header>
+
+<main>
+  <div>
+    <h1>Audio converter</h1>
+    <p class="lede">Convert almost any audio file to MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AC3, MP2, WavPack or an iPhone ringtone, many at once, or join them into one file. Conversion runs on your device; nothing is uploaded.</p>
+  </div>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose audio files">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+    <strong>Choose audio or video files, or drop them here</strong>
+    <p>Almost any audio: MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AMR, APE, WavPack, AC3, DTS and more, plus the sound from videos.</p>
+  </div>
+  <input type="file" id="file" multiple hidden>
+
+  <section class="card" aria-labelledby="setH">
+    <h2 id="setH">Settings</h2>
+    <div class="fields">
+      <div class="field">
+        <label for="fmt">Convert to</label>
+        <select id="fmt"></select>
+        <small id="fmtNote"></small>
+      </div>
+      <div class="field" id="depthField" hidden>
+        <label for="depth">Bit depth</label>
+        <select id="depth">
+          <option value="16" selected>16-bit (CD)</option>
+          <option value="24">24-bit (studio)</option>
+          <option value="32">32-bit</option>
+        </select>
+      </div>
+      <div class="field" id="brField">
+        <label for="abr">Quality</label>
+        <select id="abr">
+          <option value="64">64 kbps (voice)</option>
+          <option value="128">128 kbps</option>
+          <option value="192" selected>192 kbps</option>
+          <option value="256">256 kbps</option>
+          <option value="320">320 kbps (best)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rate">Sample rate</label>
+        <select id="rate">
+          <option value="0" selected>Keep original</option>
+          <option value="22050">22.05 kHz</option>
+          <option value="44100">44.1 kHz (CD)</option>
+          <option value="48000">48 kHz</option>
+          <option value="96000">96 kHz</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ch">Channels</label>
+        <select id="ch">
+          <option value="0" selected>Keep original</option>
+          <option value="2">Stereo</option>
+          <option value="1">Mono</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">Cut (optional)</span>
+        <div class="inline">
+          <input type="text" id="tStart" inputmode="text" placeholder="Start 0:00" aria-label="Start time" style="width:110px">
+          <input type="text" id="tEnd" inputmode="text" placeholder="End" aria-label="End time" style="width:110px">
+        </div>
+        <small>Minutes:seconds, like 1:30.</small>
+      </div>
+      <div class="field">
+        <span class="label">Loudness</span>
+        <label class="check"><input type="checkbox" id="norm"> Even out the volume</label>
+      </div>
+      <div class="field">
+        <label for="vol">Volume change</label>
+        <select id="vol">
+          <option value="-10">−10 dB (much quieter)</option>
+          <option value="-5">−5 dB</option>
+          <option value="0" selected>No change</option>
+          <option value="3">+3 dB</option>
+          <option value="6">+6 dB</option>
+          <option value="10">+10 dB (much louder)</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">Fade (seconds, optional)</span>
+        <div class="inline">
+          <input type="number" id="fadeIn" min="0" max="60" step="0.5" placeholder="In" aria-label="Fade in seconds" style="width:90px">
+          <input type="number" id="fadeOut" min="0" max="60" step="0.5" placeholder="Out" aria-label="Fade out seconds" style="width:90px">
+        </div>
+      </div>
+    </div>
+    <label class="check join-row"><input type="checkbox" id="joinAll"> Join all files into one, in the order of the list</label>
+    <details class="tags">
+      <summary>Song details (title, artist, album)</summary>
+      <div class="fields" style="margin-top:12px">
+        <div class="field"><label for="tagTitle">Title</label><input type="text" id="tagTitle" placeholder="Keep the file's own" autocomplete="off"></div>
+        <div class="field"><label for="tagArtist">Artist</label><input type="text" id="tagArtist" placeholder="Keep the file's own" autocomplete="off"></div>
+        <div class="field"><label for="tagAlbum">Album</label><input type="text" id="tagAlbum" placeholder="Keep the file's own" autocomplete="off"></div>
+      </div>
+      <small class="tag-note">Saved in MP3, M4A, OGG, OPUS and FLAC files. A title applies to every file in the list.</small>
+    </details>
+  </section>
+
+  <div class="engine" id="engine" hidden>
+    <span>Downloading the audio engine (about 31 MB, only the first time)…</span>
+    <div class="bar"><i id="engineBar"></i></div>
+  </div>
+
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <button class="btn" id="stop" type="button" hidden>Stop</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear list</button>
+  </div>
+  <div class="list" id="joinBox" aria-live="polite"></div>
+  <div class="list" id="list" aria-live="polite"></div>
+
+  <p class="note">Want to trim, fade or join files by eye? Use the <a href="audio-editor.html">audio editor</a>.</p>
+</main>
+
+<footer class="foot"><span>Files stay on your device.</span><span>Made by <b>morishan</b></span></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/kit.js"></script>
+<script>
+(() => {
+  const { $, toast, fmtBytes, parseTime, stem, deliver, zipAll, dropzone, withFFmpeg, stopFFmpeg, probe, execWithProgress, safeDelete, mountInput, MIME, AUDIO_OUT, audioOut, audioAccept, isAudioFile, fillAudioFormats } = Kit;
+  const items = [];
+  let running = false, stopAsked = false, joined = null;
+
+  $("#file").accept = audioAccept;
+  fillAudioFormats($("#fmt"), "mp3");
+  function syncFields() {
+    const f = AUDIO_OUT[$("#fmt").value];
+    $("#brField").hidden = !f.lossy;
+    $("#depthField").hidden = !f.depth;
+    $("#fmtNote").textContent = f.maxLen ? "Longer sound is cut at 0:40, the most an iPhone ringtone can be." : f.rates && f.rates.length === 1 ? "Always saved at " + f.rates[0] / 1000 + " kHz." : "";
+    $("#go").lastChild.textContent = $("#joinAll").checked ? "Join into one file" : "Convert all";
+  }
+  $("#fmt").addEventListener("change", syncFields);
+  $("#joinAll").addEventListener("change", () => { syncFields(); syncBar(); });
+  syncFields();
+
+  dropzone($("#drop"), $("#file"), (files) => {
+    let added = 0;
+    for (const file of files) {
+      if (!isAudioFile(file)) continue;
+      addItem(file);
+      added++;
+    }
+    if (!added) toast("Those files don't look like audio or video.", true);
+    else if (files.length > added) toast((files.length - added) + " file(s) skipped: not audio or video.");
+  });
+
+  const ICON = { up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', rm: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  const iconBtn = (act, label) => `<button class="btn small icon" data-act="${act}" type="button" aria-label="${label}" title="${label}"><svg class="i" viewBox="0 0 24 24">${ICON[act]}</svg></button>`;
+  function addItem(file) {
+    const el = document.createElement("div");
+    el.className = "item";
+    el.innerHTML = `<div style="min-width:0"><div class="name"></div><div class="meta state"></div></div>
+      <div class="acts"><button class="btn small" data-act="dl" type="button" hidden>Download</button>${iconBtn("up", "Move up")}${iconBtn("down", "Move down")}${iconBtn("rm", "Remove")}</div>
+      <div class="bar"><i></i></div>`;
+    el.querySelector(".name").textContent = file.name;
+    const it = { file, el, status: "ready", out: null };
+    setState(it, fmtBytes(file.size) + " · ready");
+    el.querySelector('[data-act="rm"]').onclick = () => {
+      if (it.status === "working") return toast("Stop the conversion first.");
+      items.splice(items.indexOf(it), 1);
+      if (it.url) URL.revokeObjectURL(it.url);
+      el.remove();
+      syncBar();
+    };
+    const move = (d) => {
+      if (running) return toast("Wait until the conversion finishes.");
+      const i = items.indexOf(it), j = i + d;
+      if (j < 0 || j >= items.length) return;
+      [items[i], items[j]] = [items[j], items[i]];
+      items.forEach((x) => $("#list").append(x.el));
+      syncBar();
+      el.querySelector(`[data-act="${d < 0 ? "up" : "down"}"]:not(:disabled)`)?.focus();
+    };
+    el.querySelector('[data-act="up"]').onclick = () => move(-1);
+    el.querySelector('[data-act="down"]').onclick = () => move(1);
+    el.querySelector('[data-act="dl"]').onclick = () => it.out && deliver(it.out.name, it.out.blob);
+    items.push(it);
+    $("#list").append(el);
+    syncBar();
+  }
+  function setState(it, text, cls) {
+    const s = it.el.querySelector(".state");
+    s.textContent = text;
+    s.className = "meta state" + (cls ? " " + cls : "");
+  }
+  const setBar = (it, p) => (it.el.querySelector(".bar > i").style.width = Math.round(p * 100) + "%");
+  function syncBar() {
+    $("#queueBar").hidden = !items.length;
+    $("#go").hidden = running;
+    $("#stop").hidden = !running;
+    $("#zip").hidden = items.filter((i) => i.out).length < 2 || running || $("#joinAll").checked;
+    $("#clear").disabled = running;
+    items.forEach((it, i) => { it.el.querySelector('[data-act="up"]').disabled = i === 0 || running; it.el.querySelector('[data-act="down"]').disabled = i === items.length - 1 || running; });
+  }
+  $("#go").onclick = runAll;
+  $("#stop").onclick = () => { stopAsked = true; stopFFmpeg(); };
+  $("#clear").onclick = () => {
+    items.forEach((i) => i.url && URL.revokeObjectURL(i.url));
+    items.length = 0;
+    $("#list").innerHTML = "";
+    if (joined) { URL.revokeObjectURL(joined.url || ""); joined = null; }
+    $("#joinBox").innerHTML = "";
+    syncBar();
+  };
+  $("#zip").onclick = () => zipAll(items.filter((i) => i.out).map((i) => i.out), "converted-audio.zip");
+
+  function readSettings() {
+    const start = parseTime($("#tStart").value), end = parseTime($("#tEnd").value);
+    if (Number.isNaN(start) || Number.isNaN(end)) throw new Error("Write cut times like 1:30 or 90.");
+    if (start != null && end != null && end <= start) throw new Error("The cut end must be after the start.");
+    const sec = (id) => { const v = $("#" + id).value.trim(); if (!v) return 0; const n = +v; if (!(n >= 0 && n <= 60)) throw new Error("Fades must be 0 to 60 seconds."); return n; };
+    return {
+      fmt: $("#fmt").value, abr: +$("#abr").value, depth: +$("#depth").value, rate: +$("#rate").value, ch: +$("#ch").value, norm: $("#norm").checked, start, end,
+      vol: +$("#vol").value, fadeIn: sec("fadeIn"), fadeOut: sec("fadeOut"),
+      tags: { title: $("#tagTitle").value.trim(), artist: $("#tagArtist").value.trim(), album: $("#tagAlbum").value.trim() },
+    };
+  }
+
+  async function runAll() {
+    let o;
+    try { o = readSettings(); } catch (e) { return toast(e.message, true); }
+    if ($("#joinAll").checked) {
+      if (items.length < 2) return toast("Add at least two files to join.");
+      running = true; stopAsked = false; syncBar();
+      await joinAll(o);
+    } else {
+      running = true; stopAsked = false; syncBar();
+      for (const it of [...items]) {
+        if (stopAsked) break;
+        if (!items.includes(it)) continue;
+        if (it.status === "done" && it.doneKey === JSON.stringify(o)) continue;
+        await convert(it, o);
+      }
+    }
+    running = false;
+    $("#engine").hidden = true;
+    syncBar();
+  }
+  const loadNote = (p) => { $("#engine").hidden = false; $("#engineBar").style.width = Math.round(p * 100) + "%"; };
+
+  /* Filters shared by single files and joined files: loudness, volume, fades */
+  function filters(o, dur, known) {
+    const af = [];
+    if (o.norm) af.push("loudnorm=I=-16:TP=-1.5:LRA=11");
+    if (o.vol) af.push("volume=" + o.vol + "dB");
+    if (o.fadeIn) af.push("afade=t=in:st=0:d=" + (known ? Math.min(o.fadeIn, dur) : o.fadeIn));
+    // A fade out needs the length; files that don't report one skip it
+    if (o.fadeOut && known) af.push("afade=t=out:st=" + Math.max(0, dur - o.fadeOut).toFixed(3) + ":d=" + Math.min(o.fadeOut, dur));
+    return af;
+  }
+  function outputArgs(o, srcRate, dur) {
+    // The loudness filter works at 192 kHz, so put the rate back unless one was chosen
+    const rate = o.rate || (o.norm ? srcRate || 48000 : 0);
+    const out = audioOut(o.fmt, { kbps: o.abr, depth: o.depth, rate, srcRate });
+    const args = [];
+    if (o.ch) args.push("-ac", String(o.ch));
+    if (!AUDIO_OUT[o.fmt].depth) for (const [k, v] of Object.entries(o.tags)) if (v) args.push("-metadata", k + "=" + v);
+    if (out.maxLen && dur > out.maxLen) args.push("-t", String(out.maxLen));
+    args.push(...out.args);
+    return { args, ext: out.ext, cut: out.maxLen && dur > out.maxLen };
+  }
+  function showResult(it, data, o, cut) {
+    const ext = AUDIO_OUT[o.fmt].ext;
+    const name = (it.file ? stem(it.file.name) : it.name) + "." + ext;
+    const blob = new Blob([data], { type: MIME[ext] || "application/octet-stream" });
+    it.out = { name, blob };
+    it.status = "done";
+    it.doneKey = JSON.stringify(o);
+    it.el.classList.add("done");
+    setBar(it, 1);
+    setState(it, `${it.file ? fmtBytes(it.file.size) + " → " : ""}${fmtBytes(blob.size)} · ${name}${cut ? " · cut at 0:40" : ""}`, "ok");
+    it.el.querySelector('[data-act="dl"]').hidden = false;
+    it.url = URL.createObjectURL(blob);
+    const au = document.createElement("audio");
+    au.className = "preview";
+    au.controls = true;
+    au.preload = "metadata";
+    au.src = it.url;
+    au.addEventListener("error", () => au.remove());
+    if (au.canPlayType(o.fmt === "opus" ? 'audio/ogg; codecs="opus"' : MIME[ext] || "")) it.el.append(au);
+  }
+  function resetItem(it) {
+    it.status = "working";
+    it.out = null;
+    it.el.className = "item";
+    it.el.querySelector('[data-act="dl"]').hidden = true;
+    it.el.querySelector(".preview")?.remove();
+    if (it.url) { URL.revokeObjectURL(it.url); it.url = null; }
+    setBar(it, 0);
+    setState(it, "Starting…");
+  }
+  const failText = (e, what) => stopAsked ? "Stopped." : e && e.message && e.message !== "ffmpeg failed" ? e.message : "Couldn't " + what + ". A file may be damaged or in a format the engine doesn't know.";
+
+  async function convert(it, o) {
+    resetItem(it);
+    syncBar();
+    const outName = "out." + AUDIO_OUT[o.fmt].ext;
+    try {
+      let cut = false;
+      const data = await withFFmpeg(async (ff) => {
+        $("#engine").hidden = true;
+        const input = await mountInput(ff, it.file);
+        try {
+          setState(it, "Reading the file…");
+          const info = await probe(ff, input.path);
+          const audio = info.streams.find((s) => s.kind === "audio");
+          if (!info.streams.length) throw new Error("Couldn't read this file. It may be damaged or not an audio or video file.");
+          if (!audio) throw new Error("No sound found in this file.");
+          const from = o.start || 0;
+          if (info.duration && from >= info.duration) throw new Error("The cut start is after the end of the file.");
+          const to = o.end != null ? (info.duration ? Math.min(o.end, info.duration) : o.end) : info.duration;
+          const dur = Math.max(0.1, (to || 0) - from);
+          const args = ["-hide_banner", "-y"];
+          if (from) args.push("-ss", String(from));
+          args.push("-i", input.path);
+          if (o.end != null) args.push("-t", String(dur));
+          args.push("-map", "0:" + audio.index, "-vn", "-sn", "-dn", "-map_metadata", "0");
+          const maxLen = AUDIO_OUT[o.fmt].maxLen;
+          // A ringtone is cut at its limit, so its fade-out goes there
+          const af = filters(o, maxLen && to && dur > maxLen ? maxLen : dur, !!to);
+          if (af.length) args.push("-af", af.join(","));
+          const out = outputArgs(o, audio.rate, to ? dur : 0);
+          cut = out.cut;
+          args.push(...out.args, outName);
+          setState(it, "Converting…");
+          await execWithProgress(ff, args, out.cut ? AUDIO_OUT[o.fmt].maxLen : dur, (p) => { setBar(it, p); setState(it, "Converting… " + Math.round(p * 100) + "%"); });
+          const res = await ff.readFile(outName);
+          await safeDelete(ff, outName);
+          if (res.length < 64) throw new Error("Couldn't convert this file.");
+          return res;
+        } finally { await input.release(); }
+      }, loadNote);
+      showResult(it, data, o, cut);
+    } catch (e) {
+      it.status = "failed";
+      it.el.classList.add("failed");
+      setBar(it, 0);
+      setState(it, failText(e, "convert this file"));
+      if (e && e.log) console.warn(e.log);
+    }
+    syncBar();
+  }
+
+  /* Join every file in list order into one: each is brought to the same rate and stereo, then joined end to end */
+  async function joinAll(o) {
+    const files = items.map((i) => i.file);
+    if (joined && joined.url) URL.revokeObjectURL(joined.url);
+    const el = document.createElement("div");
+    el.className = "item";
+    el.innerHTML = `<div style="min-width:0"><div class="name"></div><div class="meta state"></div></div>
+      <div class="acts"><button class="btn small" data-act="dl" type="button" hidden>Download</button></div><div class="bar"><i></i></div>`;
+    const name = stem(files[0].name) + " (joined)";
+    el.querySelector(".name").textContent = name + " · " + files.length + " files";
+    joined = { el, name, status: "working", out: null };
+    el.querySelector('[data-act="dl"]').onclick = () => joined.out && deliver(joined.out.name, joined.out.blob);
+    $("#joinBox").replaceChildren(el);
+    setState(joined, "Starting…");
+    const outName = "out." + AUDIO_OUT[o.fmt].ext;
+    try {
+      let cut = false;
+      const data = await withFFmpeg(async (ff) => {
+        $("#engine").hidden = true;
+        const inputs = [];
+        try {
+          const parts = [];
+          let total = 0, rate = 0;
+          for (const [i, f] of files.entries()) {
+            setState(joined, `Reading ${i + 1} of ${files.length}: ${f.name}`);
+            const inp = await mountInput(ff, f);
+            inputs.push(inp);
+            const info = await probe(ff, inp.path);
+            const a = info.streams.find((s) => s.kind === "audio");
+            if (!a) throw new Error(`“${f.name}” has no sound or couldn't be read.`);
+            parts.push(a.index);
+            total += info.duration || 0;
+            rate = rate || a.rate;
+          }
+          const R = o.rate || AUDIO_OUT[o.fmt].rates?.[0] || rate || 44100;
+          const fc = files.map((_, i) => `[${i}:${parts[i]}]aresample=${R},aformat=sample_fmts=fltp:channel_layouts=stereo[a${i}]`);
+          let chain = files.map((_, i) => `[a${i}]`).join("") + `concat=n=${files.length}:v=0:a=1`;
+          // The cut applies to the joined result
+          const from = o.start || 0, to = o.end != null ? Math.min(o.end, total || o.end) : total;
+          if (from || o.end != null) chain += `,atrim=start=${from}${o.end != null ? ":end=" + o.end : ""},asetpts=PTS-STARTPTS`;
+          const dur = Math.max(0.1, (to || 0) - from);
+          const maxLen = AUDIO_OUT[o.fmt].maxLen;
+          const af = filters(o, maxLen && to && dur > maxLen ? maxLen : dur, !!to);
+          if (af.length) chain += "," + af.join(",");
+          fc.push(chain + "[out]");
+          const args = ["-hide_banner", "-y"];
+          inputs.forEach((inp) => args.push("-i", inp.path));
+          const out = outputArgs({ ...o, rate: o.rate || R }, R, to ? dur : 0);
+          cut = out.cut;
+          args.push("-filter_complex", fc.join(";"), "-map", "[out]", ...out.args, outName);
+          setState(joined, "Joining…");
+          await execWithProgress(ff, args, out.cut ? AUDIO_OUT[o.fmt].maxLen : dur, (p) => { setBar(joined, p); setState(joined, "Joining… " + Math.round(p * 100) + "%"); });
+          const res = await ff.readFile(outName);
+          await safeDelete(ff, outName);
+          if (res.length < 64) throw new Error("Couldn't join these files.");
+          return res;
+        } finally { for (const inp of inputs) await inp.release(); }
+      }, loadNote);
+      showResult(joined, data, o, cut);
+    } catch (e) {
+      joined.status = "failed";
+      el.classList.add("failed");
+      setBar(joined, 0);
+      setState(joined, failText(e, "join these files"));
+      if (e && e.log) console.warn(e.log);
+    }
+  }
+})();
+</script>
+</body>
+</html>

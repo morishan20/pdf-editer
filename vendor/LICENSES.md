@@ -10,6 +10,9 @@
 | tesseract/tesseract-core-*.wasm.js | tesseract.js-core | 5.1.1 | Apache-2.0 |
 | tesseract/lang/eng.traineddata.gz | @tesseract.js-data/eng (tessdata 4.0.0_best_int) | 1.0.0 | MIT (package); model data Apache-2.0 |
 | fonts/DejaVuSans*.ttf | DejaVu Fonts | 2.37 | Bitstream Vera / DejaVu license, see fonts/LICENSE |
+| ffmpeg/ffmpeg.js, ffmpeg/814.ffmpeg.js | @ffmpeg/ffmpeg (ffmpeg.wasm) | 0.12.10 | MIT |
+| ffmpeg/ffmpeg-core.js, ffmpeg/ffmpeg-core.wasm | @ffmpeg/core (FFmpeg built with x264, x265, libvpx, LAME, Vorbis, Opus and others) | 0.12.6 | GPL-2.0-or-later (FFmpeg built with --enable-gpl); source at https://github.com/ffmpegwasm/ffmpeg.wasm and https://ffmpeg.org |
+| heic2any.min.js | heic2any (includes libheif) | 0.0.4 | MIT; libheif LGPL-3.0 |
 
 Note: raw control characters inside string literals in the minified JavaScript files were rewritten as
 equivalent `\xNN` escape sequences so the files are plain text. Behaviour is unchanged.

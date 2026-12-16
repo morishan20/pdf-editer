@@ -301,10 +301,144 @@
   themeButton();
   applyTheme(currentTheme());
 
+  /* ---------- look: brand mark, footer, pills, More options, samples ---------- */
+  const MARK = '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg>';
+  const TOOLS = [["pdf.html", "PDF editor"], ["pdf-to-word.html", "PDF to Word"], ["video.html", "Video converter"], ["audio-editor.html", "Audio editor"], ["audio-converter.html", "Audio converter"], ["image.html", "Image converter"]];
+  // The footer on every page: the brand, every tool, and the maker
+  function footer() {
+    const f = $(".foot");
+    if (!f || f.classList.contains("full")) return;
+    const here = location.pathname.split("/").pop() || "index.html";
+    f.classList.add("full");
+    f.innerHTML = `<div class="foot-in">
+      <div class="foot-brand"><a class="home" href="./">${MARK}<span>My Tools</span></a><p>Free file tools that run on your own device. Nothing you open is uploaded.</p></div>
+      <nav class="foot-links" aria-label="All tools">${TOOLS.map(([h, t]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+      <div class="foot-meta"><span>Files stay on your device.</span><a href="https://morishan.com" target="_blank" rel="noopener">Made by <b>morishan</b> ↗</a></div>
+    </div>`;
+  }
+  footer();
+
+  /* A <select> shown as a row of pills. The select stays the source of truth: the page reads and sets it
+     as before, and the pills follow it (also when options are added or removed later). */
+  function pills(select, { hint = true } = {}) {
+    const field = select.closest(".field") || select.parentNode;
+    const label = field.querySelector(":scope > label, :scope > .label");
+    const set = document.createElement("div");
+    set.className = "pillset";
+    set.setAttribute("role", "radiogroup");
+    if (label) { label.id ||= select.id + "Label"; set.setAttribute("aria-labelledby", label.id); label.removeAttribute("for"); }
+    const tip = hint ? Object.assign(document.createElement("small"), { className: "pill-hint" }) : null;
+    select.after(set);
+    if (tip) set.after(tip);
+    select.classList.add("pill-src");
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+    // "MP3 (plays everywhere)" → pill "MP3", hint "plays everywhere"
+    const split = (t) => { const m = t.match(/^(.*?)\s*\((.*)\)\s*$/); return m ? [m[1], m[2]] : [t, ""]; };
+    const pill = (o) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pill";
+      b.setAttribute("role", "radio");
+      b.dataset.value = o.value;
+      b.textContent = split(o.textContent)[0];
+      b.title = o.textContent;
+      return b;
+    };
+    function build() {
+      set.replaceChildren();
+      let loose = null;
+      for (const c of select.children) {
+        if (c.tagName === "OPTGROUP") {
+          const g = document.createElement("div");
+          g.className = "pill-group";
+          g.innerHTML = `<span class="pill-glabel"></span><div class="pills"></div>`;
+          g.firstChild.textContent = c.label;
+          for (const o of c.children) g.lastChild.append(pill(o));
+          set.append(g);
+        } else {
+          if (!loose) { loose = document.createElement("div"); loose.className = "pills"; set.append(loose); }
+          loose.append(pill(c));
+        }
+      }
+      sync();
+    }
+    function sync() {
+      const all = [...set.querySelectorAll(".pill")];
+      for (const b of all) {
+        const on = b.dataset.value === select.value;
+        b.setAttribute("aria-checked", on);
+        b.tabIndex = on ? 0 : -1;
+      }
+      if (tip) tip.textContent = split((select.selectedOptions[0] || {}).textContent || "")[1];
+    }
+    const choose = (b) => {
+      if (select.value !== b.dataset.value) { select.value = b.dataset.value; select.dispatchEvent(new Event("change", { bubbles: true })); }
+      sync();
+    };
+    set.addEventListener("click", (e) => { const b = e.target.closest(".pill"); if (b) choose(b); });
+    set.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const all = [...set.querySelectorAll(".pill")], i = all.indexOf(document.activeElement);
+      const b = all[(i + step + all.length) % all.length];
+      choose(b); b.focus();
+    });
+    select.addEventListener("change", sync);
+    new MutationObserver(build).observe(select, { childList: true, subtree: true });
+    build();
+    return { sync };
+  }
+
+  /* "More options": shows how many of the folded settings differ from their defaults */
+  function moreOptions(details) {
+    const out = details.querySelector(".changed");
+    const isDefault = (el) => {
+      if (el.type === "checkbox" || el.type === "radio") return el.checked === el.defaultChecked;
+      if (el.tagName === "SELECT") { const d = [...el.options].findIndex((o) => o.defaultSelected); return el.selectedIndex === Math.max(0, d); }
+      return el.value === el.defaultValue;
+    };
+    function count() {
+      const n = [...details.querySelectorAll("select, input")].filter((el) => !el.closest("[hidden]") && !isDefault(el)).length;
+      if (out) out.textContent = n ? `· ${n} changed` : "";
+    }
+    document.addEventListener("change", count);
+    document.addEventListener("input", count);
+    count();
+    return { count };
+  }
+
+  /* "Try a sample": fetches a small file from samples/ and hands it to the page like a picked file
+     (onFiles: the page's file input, or a function taking a list of files) */
+  function trySample(btn, url, name, type, onFiles) {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(r.status);
+        const file = new File([await r.blob()], name, { type });
+        // a file input: hand it the file as if it had been picked, so the page's own code runs
+        if (onFiles instanceof HTMLInputElement) {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          onFiles.files = dt.files;
+          onFiles.dispatchEvent(new Event("change", { bubbles: true }));
+        } else onFiles([file]);
+      } catch (err) { toast("Couldn't load the sample. Check your connection.", true); }
+      btn.disabled = false;
+    });
+  }
+
+  /* Cards and panels ease in when the page opens */
+  document.querySelectorAll("[data-rise]").forEach((el, i) => { el.classList.add("rise"); el.style.setProperty("--i", el.dataset.rise || i); });
+
   /* Offline support and install */
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
-  window.Kit = { $, toast, fmtBytes, fmtTime, parseTime, stem, ext, MIME, deliver, loadScript, zipAll, dropzone, getFFmpeg, stopFFmpeg, withFFmpeg, probe, execWithProgress, safeDelete, mountInput, store, AUDIO_IN, audioAccept, isAudioFile, AUDIO_OUT, audioOut, fillAudioFormats };
+  window.Kit = { MARK, pills, moreOptions, trySample, $, toast, fmtBytes, fmtTime, parseTime, stem, ext, MIME, deliver, loadScript, zipAll, dropzone, getFFmpeg, stopFFmpeg, withFFmpeg, probe, execWithProgress, safeDelete, mountInput, store, AUDIO_IN, audioAccept, isAudioFile, AUDIO_OUT, audioOut, fillAudioFormats };
 })();

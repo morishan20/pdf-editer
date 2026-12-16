@@ -16,14 +16,15 @@ Made by morishan.
 
 ## Hosting
 
-Upload the whole folder (all `.html` files plus `assets/`, `icons/`, `vendor/`, `manifest.webmanifest` and `sw.js`) to any static host: GitHub Pages, Netlify, Cloudflare Pages or your own server. Serve it over HTTPS so the site can be installed as an app and work offline.
+Upload the whole folder (all `.html` files plus `assets/`, `icons/`, `samples/`, `vendor/`, `manifest.webmanifest` and `sw.js`) to any static host: GitHub Pages, Netlify, Cloudflare Pages or your own server. Serve it over HTTPS so the site can be installed as an app and work offline.
 
 The video and audio engine (about 31 MB, stored as `vendor/ffmpeg/ffmpeg-core.wasm.part1` and `.part2` because Cloudflare Pages refuses files over 25 MiB; the page joins them) is the single-thread build, so it needs no special server headers. It downloads the first time someone converts video or audio, and is then kept for offline use.
 
 ## Editing
 
 - `blue-pencil-pdf.html` is the source of the PDF editor. After changing it, run `python3 build_site.py` to rebuild `pdf.html`.
-- `assets/kit.css` and `assets/kit.js` hold the look and helpers shared by the other tools.
+- `assets/kit.css` and `assets/kit.js` hold the look and helpers shared by the other tools: the brand mark and footer, format pills (`Kit.pills`), the "More options" counter (`Kit.moreOptions`) and "Try a sample" (`Kit.trySample`).
+- `samples/` holds the small files behind the "Try a sample" buttons (a photo, a song, a video and a PDF), all made for this site.
 - When you change a page, bump `CACHE` in `sw.js` so installed copies pick up the new version promptly.
 
 ## Turning it into an app later

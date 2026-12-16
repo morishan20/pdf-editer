@@ -19,96 +19,199 @@
 <script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 
 <style>
-  main { max-width: 1040px; gap: 22px; }
-  .hero { display: grid; gap: 10px; padding-top: 8px; }
-  .hero h1 { font-size: clamp(52px, 9vw, 104px); line-height: .86; max-width: 15ch; }
-  .hero .lede { font-size: 16px; max-width: 56ch; }
+  main { gap: 26px; }
+  /* Hero: words on the left, a collage of the tools at work on the right */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 24px 40px; padding-top: 10px; }
+  .hero-text { display: grid; gap: 12px; }
+  .hero h1 { font-size: clamp(52px, 8.4vw, 98px); line-height: .86; max-width: 14ch; }
+  .hero .lede { font-size: 16px; max-width: 52ch; }
   .promises { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-  .promises span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+  .promises span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
   .promises svg.i { width: 15px; height: 15px; color: var(--ok); }
-  .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-  .tool { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; transition: border-color .12s, box-shadow .12s, transform .12s; }
-  .tool:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-1px); }
-  .tool .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); }
+
+  .hero-art { position: relative; height: 430px; }
+  .mock { position: absolute; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 2px 6px rgb(0 0 0 / .35), 0 24px 60px rgb(0 0 0 / .45); animation: k-float 7s ease-in-out infinite; }
+  :root[data-theme="light"] .mock { box-shadow: 0 2px 6px rgb(13 9 10 / .08), 0 20px 50px rgb(13 9 10 / .14); }
+  @keyframes k-float { 50% { translate: 0 -8px; } }
+  .m-bar { display: flex; align-items: center; gap: 5px; padding: 8px 10px; border-bottom: 1px solid var(--line); font: 500 11px/1 var(--mono); color: var(--muted); }
+  .m-bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+  .m-bar span { margin-left: 6px; }
+  .m-pdf { left: 0; top: 4px; width: 54%; rotate: -5deg; z-index: 1; overflow: hidden; }
+  .m-page { position: relative; margin: 12px; padding: 16px 16px 46px; border-radius: 4px; background: #f7f3ee; display: grid; gap: 7px; }
+  :root[data-theme="light"] .m-page { background: #fff; border: 1px solid var(--line); }
+  .m-page b { height: 10px; width: 58%; border-radius: 3px; background: #1a1214; }
+  .m-page i { height: 6px; border-radius: 3px; background: #cfc6c2; }
+  .m-page i.short { width: 62%; }
+  .m-page i.hl { background: #f3b3c0; box-shadow: 0 0 0 3px #f3b3c0; }
+  .m-sig { position: absolute; left: 14px; bottom: 8px; width: 46%; height: 34px; fill: none; stroke: #a6283f; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 260; stroke-dashoffset: 260; animation: k-draw 2.4s .6s var(--ease) forwards; }
+  @keyframes k-draw { to { stroke-dashoffset: 0; } }
+  .m-stamp { position: absolute; right: 12px; bottom: 12px; padding: 3px 8px; border-radius: 5px; border: 1.5px solid #a6283f; color: #a6283f; font: 700 10px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; rotate: -8deg; }
+  .m-audio { right: 0; top: 34%; width: 60%; rotate: 2.5deg; z-index: 3; padding: 12px 14px; display: grid; gap: 10px; animation-delay: -2.3s; }
+  .m-row { display: flex; align-items: center; gap: 8px; font: 500 11px/1 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .m-row .m-time { margin-left: auto; color: var(--ink); }
+  .m-wave { width: 100%; height: 70px; }
+  .m-wave rect { fill: color-mix(in srgb, var(--ink) 35%, transparent); }
+  .m-wave rect.s { fill: var(--accent); }
+  .m-wave .m-sel { fill: var(--accent-soft); }
+  .m-wave .m-head { fill: var(--ink); animation: k-head 5s linear infinite; }
+  @keyframes k-head { from { translate: 0 0; } to { translate: 58px 0; } }
+  .m-play { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-fill); position: relative; flex: none; }
+  .m-play::after { content: ""; position: absolute; left: 9px; top: 7px; border-left: 8px solid var(--accent-ink); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .m-chip { padding: 5px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 10.5px/1 var(--ui); }
+  .m-chip.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-ink); }
+  .m-img { left: 10%; bottom: 0; width: 50%; rotate: 3.5deg; z-index: 2; padding: 10px; display: grid; gap: 9px; animation-delay: -4.6s; }
+  .m-photo { aspect-ratio: 16 / 10; border-radius: 6px; background: #12070b url("samples/sample-photo.jpg") center / cover; }
+  .m-ok { margin-left: auto; color: var(--ok); }
+  .m-pill { position: absolute; right: 8%; top: 8%; z-index: 4; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 99px; background: var(--raised); border: 1px solid var(--line); font: 600 12px/1 var(--ui); box-shadow: var(--shadow); animation: k-float 6s ease-in-out infinite; animation-delay: -1.2s; }
+  .m-pill svg.i { width: 15px; height: 15px; color: var(--ok); }
+
+  /* Tools: a bento grid with the PDF editor featured */
+  .tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .tool { grid-column: span 2; position: relative; display: grid; grid-template-areas: "ic" "h" "p" "tags" "go"; grid-template-rows: auto auto 1fr auto auto; gap: 8px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; box-shadow: var(--card-shadow); overflow: hidden;
+    transition: border-color .2s, box-shadow .25s, transform .25s var(--ease); }
+  .tool.wide { grid-column: span 3; }
+  .tool:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-3px); }
+  .tool .ic { grid-area: ic; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); transition: background-color .2s, color .2s, transform .25s var(--ease); }
+  .tool:hover .ic { background: var(--accent-fill); color: var(--accent-ink); transform: rotate(-6deg); }
   .tool .ic svg.i { width: 24px; height: 24px; }
-  .tool h2 { margin: 4px 0 0; font-family: var(--display); font-size: 30px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
-  .tool p { margin: 0; color: var(--muted); font-size: 13.5px; }
-  .tool ul { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px; align-content: start; }
-  .tool li { font: 500 11.5px/1 var(--mono); padding: 5px 8px; border-radius: 99px; background: var(--raised); border: 1px solid var(--line); color: var(--muted); }
-  .tool .go { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); font-size: 13.5px; margin-top: 4px; }
-  .tool .go::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
-  .install { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; border-radius: 6px; background: var(--accent-soft); border: 1px solid var(--line); }
+  .tool h2 { grid-area: h; margin: 6px 0 0; font-family: var(--display); font-size: 32px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+  .tool .long { grid-area: p; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .tool .short { display: none; }
+  .tool ul { grid-area: tags; margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tool li { font: 500 11.5px/1 var(--mono); padding: 5px 9px; border-radius: 99px; background: var(--raised); border: 1px solid var(--line); color: var(--muted); }
+  .tool .go { grid-area: go; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); font-size: 13.5px; margin-top: 6px; }
+  .tool .go svg.i { width: 16px; height: 16px; transition: transform .25s var(--ease); }
+  .tool:hover .go svg.i { transform: translateX(5px); }
+  .tool .go::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+  .tool.feature { grid-column: span 6; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "ic art" "h art" "p art" "tags art" "go art"; column-gap: 32px; padding: 26px; }
+  .tool.feature h2 { font-size: 44px; }
+  .tool.feature .long { font-size: 14.5px; max-width: 46ch; }
+  /* three pages fanned out: signed, highlighted, and one being added */
+  .fan { grid-area: art; position: relative; min-height: 210px; }
+  .fan span { position: absolute; top: 50%; left: 50%; width: 128px; height: 168px; margin: -84px 0 0 -64px; border-radius: 6px; background: #f7f3ee; box-shadow: 0 10px 30px rgb(0 0 0 / .35); display: grid; align-content: start; gap: 6px; padding: 14px 12px; transition: transform .35s var(--ease); }
+  :root[data-theme="light"] .fan span { background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 26px rgb(13 9 10 / .12); }
+  .fan span i { height: 5px; border-radius: 3px; background: #d6cdc9; }
+  .fan span i:first-child { width: 60%; height: 8px; background: #1a1214; }
+  .fan span i.hl { background: #f3b3c0; box-shadow: 0 0 0 2px #f3b3c0; }
+  .fan span:nth-child(1) { transform: translateX(-112px) rotate(-10deg); }
+  .fan span:nth-child(2) { transform: translateY(-8px); z-index: 1; }
+  .fan span:nth-child(3) { transform: translateX(112px) rotate(9deg); }
+  .tool.feature:hover .fan span:nth-child(1) { transform: translateX(-136px) rotate(-14deg); }
+  .tool.feature:hover .fan span:nth-child(3) { transform: translateX(136px) rotate(13deg); }
+  .fan svg { width: 70%; height: 26px; margin-top: 8px; fill: none; stroke: #a6283f; stroke-width: 2.4; stroke-linecap: round; }
+  .fan .plus { place-items: center; align-content: center; border: 2px dashed #c9bfbb !important; background: transparent !important; box-shadow: none !important; color: #a6283f; font: 400 44px/1 var(--display); }
+
+  .install { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--line); }
   .install b { display: block; font-size: 15px; }
   .install span { color: var(--muted); font-size: 13.5px; }
   .install .txt { flex: 1 1 260px; }
   .faq { display: grid; gap: 8px; }
-  .faq details { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
-  .faq summary { cursor: pointer; font-weight: 600; }
-  .faq p { margin: 8px 0 0; color: var(--muted); font-size: 13.5px; }
-  h2.sec { margin: 10px 0 0; font-family: var(--display); font-size: 40px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+  .faq details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 18px; box-shadow: var(--card-shadow); transition: border-color .2s; }
+  .faq details[open] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .faq summary { font-size: 14.5px !important; padding: 16px 0 !important; }
+  .faq p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 70ch; }
+  h2.sec { margin: 14px 0 0; font-family: var(--display); font-size: 44px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .hero-art { display: none; }
+    .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tool, .tool.wide { grid-column: span 1; }
+    .tool.feature, .tool:last-child { grid-column: span 2; }
+  }
+  /* Phones: each tool is one compact row */
+  @media (max-width: 640px) {
+    .promises span { font-size: 12px; padding: 4px 9px; }
+    .tools { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .tool, .tool.wide, .tool.feature, .tool:last-child { grid-column: auto; grid-template-columns: 44px minmax(0, 1fr) 18px; grid-template-rows: auto auto; grid-template-areas: "ic h go" "ic s go"; column-gap: 14px; row-gap: 3px; align-items: center; padding: 14px 16px; }
+    .tool .ic { width: 44px; height: 44px; border-radius: 11px; }
+    .tool h2, .tool.feature h2 { font-size: 24px; margin: 0; }
+    .tool .long, .tool ul, .fan, .tool .go span { display: none; }
+    .tool .short { display: block; grid-area: s; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .tool .go { margin: 0; justify-self: end; }
+    h2.sec { font-size: 36px; }
+  }
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="home" href="./" aria-current="page"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <a class="home" href="./" aria-current="page"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg><span>My Tools</span></a>
   <span class="spacer"></span>
   <button class="btn small" id="installTop" type="button" hidden>Install app</button>
 </header>
 
 <main>
   <section class="hero">
-    <h1>File tools that work on your own device</h1>
-    <p class="lede">Edit PDFs, convert videos, edit and convert audio, and change images. Nothing is uploaded: your files are opened and saved by your browser, so they stay private and it works without a signup.</p>
-    <div class="promises">
-      <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>No uploads</span>
-      <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Free, no account</span>
-      <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Works offline once opened</span>
-      <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Phone and computer</span>
+    <div class="hero-text">
+      <h1>File tools that work on your own device</h1>
+      <p class="lede">Edit PDFs, convert videos, edit and convert audio, and change images. Nothing is uploaded: your files are opened and saved by your browser, so they stay private and it works without a signup.</p>
+      <div class="promises">
+        <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>No uploads</span>
+        <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Free, no account</span>
+        <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Works offline once opened</span>
+        <span><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Phone and computer</span>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="mock m-pdf"><div class="m-bar"><i></i><i></i><i></i><span>contract.pdf</span></div>
+        <div class="m-page"><b></b><i></i><i></i><i class="hl"></i><i></i><i class="short"></i><i></i><i class="short"></i>
+          <svg class="m-sig" viewBox="0 0 120 40"><path d="M4 30c10-18 18-24 22-14s-6 18 2 12 14-22 20-14-4 16 4 12 10-10 16-8 8 6 14 2 14-8 30-6"/></svg><span class="m-stamp">Signed</span></div></div>
+      <div class="mock m-img"><div class="m-photo"></div><div class="m-row"><span>IMG_2041.HEIC → JPG</span><span class="m-ok">−83%</span></div></div>
+      <div class="mock m-audio"><div class="m-row"><span>voice-memo.m4a</span><span class="m-time">0:12.40</span></div>
+        <svg class="m-wave" viewBox="0 0 200 60" preserveAspectRatio="none"><rect class="m-sel" x="70" y="0" width="60" height="60" rx="3"/><rect x="2.0" y="25.6" width="2.6" height="8.9" rx="1.3"/><rect x="6.3" y="22.3" width="2.6" height="15.3" rx="1.3"/><rect x="10.6" y="20.7" width="2.6" height="18.5" rx="1.3"/><rect x="14.9" y="18.6" width="2.6" height="22.7" rx="1.3"/><rect x="19.2" y="20.2" width="2.6" height="19.6" rx="1.3"/><rect x="23.5" y="24.4" width="2.6" height="11.3" rx="1.3"/><rect x="27.8" y="23.6" width="2.6" height="12.8" rx="1.3"/><rect x="32.1" y="13.6" width="2.6" height="32.8" rx="1.3"/><rect x="36.4" y="13.7" width="2.6" height="32.6" rx="1.3"/><rect x="40.7" y="12.6" width="2.6" height="34.8" rx="1.3"/><rect x="45.0" y="7.8" width="2.6" height="44.4" rx="1.3"/><rect x="49.3" y="18.5" width="2.6" height="23.0" rx="1.3"/><rect x="53.6" y="20.0" width="2.6" height="19.9" rx="1.3"/><rect x="57.9" y="20.8" width="2.6" height="18.5" rx="1.3"/><rect x="62.2" y="15.9" width="2.6" height="28.1" rx="1.3"/><rect x="66.5" y="17.7" width="2.6" height="24.6" rx="1.3"/><rect class="s" x="70.8" y="14.5" width="2.6" height="30.9" rx="1.3"/><rect class="s" x="75.1" y="17.1" width="2.6" height="25.8" rx="1.3"/><rect class="s" x="79.4" y="22.7" width="2.6" height="14.6" rx="1.3"/><rect class="s" x="83.7" y="23.5" width="2.6" height="13.1" rx="1.3"/><rect class="s" x="88.0" y="24.2" width="2.6" height="11.5" rx="1.3"/><rect class="s" x="92.3" y="25.0" width="2.6" height="10.1" rx="1.3"/><rect class="s" x="96.6" y="18.8" width="2.6" height="22.4" rx="1.3"/><rect class="s" x="100.9" y="17.1" width="2.6" height="25.8" rx="1.3"/><rect class="s" x="105.2" y="19.2" width="2.6" height="21.5" rx="1.3"/><rect class="s" x="109.5" y="22.9" width="2.6" height="14.2" rx="1.3"/><rect class="s" x="113.8" y="20.5" width="2.6" height="19.0" rx="1.3"/><rect class="s" x="118.1" y="20.7" width="2.6" height="18.7" rx="1.3"/><rect class="s" x="122.4" y="13.6" width="2.6" height="32.9" rx="1.3"/><rect class="s" x="126.7" y="6.0" width="2.6" height="47.9" rx="1.3"/><rect x="131.0" y="6.8" width="2.6" height="46.4" rx="1.3"/><rect x="135.3" y="9.1" width="2.6" height="41.8" rx="1.3"/><rect x="139.6" y="19.5" width="2.6" height="21.0" rx="1.3"/><rect x="143.9" y="20.5" width="2.6" height="19.0" rx="1.3"/><rect x="148.2" y="21.1" width="2.6" height="17.7" rx="1.3"/><rect x="152.5" y="14.6" width="2.6" height="30.7" rx="1.3"/><rect x="156.8" y="13.1" width="2.6" height="33.8" rx="1.3"/><rect x="161.1" y="20.6" width="2.6" height="18.7" rx="1.3"/><rect x="165.4" y="23.0" width="2.6" height="13.9" rx="1.3"/><rect x="169.7" y="24.8" width="2.6" height="10.4" rx="1.3"/><rect x="174.0" y="23.4" width="2.6" height="13.3" rx="1.3"/><rect x="178.3" y="24.2" width="2.6" height="11.6" rx="1.3"/><rect x="182.6" y="21.1" width="2.6" height="17.9" rx="1.3"/><rect x="186.9" y="19.5" width="2.6" height="21.1" rx="1.3"/><rect x="191.2" y="15.7" width="2.6" height="28.6" rx="1.3"/><rect x="195.5" y="17.5" width="2.6" height="25.0" rx="1.3"/><rect class="m-head" x="70" y="0" width="1.6" height="60"/></svg>
+        <div class="m-row"><span class="m-play"></span><span class="m-chip">Trim</span><span class="m-chip">Fade</span><span class="m-chip on">Split</span></div></div>
+      <div class="m-pill"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>MKV → MP4 in 3 s</div>
     </div>
   </section>
 
   <section class="tools" aria-label="Tools">
-    <a class="tool" href="pdf.html" style="--tone:var(--accent)">
+    <a class="tool feature" href="pdf.html" data-rise="0">
       <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 17l1-3 5-5 2 2-5 5z"/></svg></span>
       <h2>PDF editor</h2>
-      <p>Type, sign, draw, highlight, white-out, edit existing text, and rearrange pages. Turns Word files into PDFs, compresses, reads scans (OCR).</p>
-      <ul><li>Edit</li><li>Sign</li><li>Merge</li><li>Split</li><li>Word→PDF</li></ul>
-      <span class="go">Open PDF editor →</span>
+      <p class="long">Type, sign, draw, highlight, white-out and edit the text already in a PDF. Rearrange, merge and split pages, compress, read scans with OCR, and turn Word files into PDFs.</p>
+      <p class="short">Edit, sign, merge and split PDFs</p>
+      <ul><li>Sign</li><li>Merge</li><li>OCR</li></ul>
+      <span class="go"><span>Open PDF editor</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="fan" aria-hidden="true"><span><i></i><i></i><i></i><i class="hl"></i><i></i><svg viewBox="0 0 100 26"><path d="M3 20c8-14 14-18 17-10s-5 13 2 9 11-16 16-10-3 12 3 9 8-8 13-6 6 5 11 1 11-6 32-4"/></svg></span><span><i></i><i></i><i class="hl"></i><i></i><i></i><i></i><i></i></span><span class="plus">+</span></span>
     </a>
-    <a class="tool" href="video.html" style="--tone:var(--accent)">
+    <a class="tool" href="video.html" data-rise="1">
       <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span>
       <h2>Video converter</h2>
-      <p>MKV to MP4 in seconds, plus WebM, MOV, AVI and GIF. Make videos smaller, cut a part, or save just the sound.</p>
-      <ul><li>MKV→MP4</li><li>WebM</li><li>MOV</li><li>GIF</li><li>MP3</li></ul>
-      <span class="go">Open video converter →</span>
+      <p class="long">MKV to MP4 in seconds, plus WebM, MOV, AVI and GIF. Make videos smaller, cut a part, or save just the sound.</p>
+      <p class="short">MKV to MP4, GIF, smaller videos</p>
+      <ul><li>MKV→MP4</li><li>GIF</li><li>Smaller</li></ul>
+      <span class="go"><span>Open video converter</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="tool" href="audio-editor.html" style="--tone:var(--accent)">
+    <a class="tool" href="audio-editor.html" data-rise="2">
       <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg></span>
       <h2>Audio editor</h2>
-      <p>See the waveform, then trim, cut, split into parts, join with crossfades, record, and layer extra tracks like music under a voice.</p>
-      <ul><li>Trim</li><li>Split</li><li>Merge</li><li>Tracks</li><li>Record</li></ul>
-      <span class="go">Open audio editor →</span>
+      <p class="long">See the waveform, then trim, cut, split into parts, join with crossfades, record, and layer music under a voice.</p>
+      <p class="short">Trim, split, join and layer audio</p>
+      <ul><li>Trim</li><li>Split</li><li>Tracks</li></ul>
+      <span class="go"><span>Open audio editor</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="tool" href="audio-converter.html" style="--tone:var(--accent)">
+    <a class="tool" href="audio-converter.html" data-rise="3">
       <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
       <h2>Audio converter</h2>
-      <p>Open almost any audio and save it in 14 formats, many files at once, or join them into one. Also takes the sound out of videos.</p>
-      <ul><li>MP3</li><li>WAV</li><li>M4A</li><li>FLAC</li><li>Join</li></ul>
-      <span class="go">Open audio converter →</span>
+      <p class="long">Open almost any audio and save it in 14 formats, many files at once, or join them into one. Takes the sound out of videos too.</p>
+      <p class="short">14 formats, many at once, join files</p>
+      <ul><li>14 formats</li><li>Batch</li><li>Join</li></ul>
+      <span class="go"><span>Open audio converter</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="tool" href="image.html" style="--tone:var(--accent)">
+    <a class="tool wide" href="image.html" data-rise="4">
       <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>
       <h2>Image converter</h2>
-      <p>Turn iPhone HEIC photos into JPG, convert to PNG, WebP or AVIF, resize, and shrink files to a size limit.</p>
-      <ul><li>HEIC→JPG</li><li>PNG</li><li>WebP</li><li>Resize</li></ul>
-      <span class="go">Open image converter →</span>
+      <p class="long">Turn iPhone HEIC photos into JPG, convert to PNG, WebP or AVIF, resize, and shrink files to a size limit.</p>
+      <p class="short">HEIC to JPG, resize, shrink</p>
+      <ul><li>HEIC→JPG</li><li>Resize</li><li>Size limit</li></ul>
+      <span class="go"><span>Open image converter</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="tool" href="pdf-to-word.html" style="--tone:var(--accent)">
+    <a class="tool wide" href="pdf-to-word.html" data-rise="5">
       <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12l1.5 5 1.5-4 1.5 4 1.5-5"/></svg></span>
       <h2>PDF to Word</h2>
-      <p>Turn PDFs into Word documents you can edit, with headings, bold text and pictures. Several at once.</p>
-      <ul><li>PDF→DOCX</li><li>Batch</li><li>Pictures</li><li>Scans</li></ul>
-      <span class="go">Open PDF to Word →</span>
+      <p class="long">Turn PDFs into Word documents you can edit, with headings, bold text and pictures kept. Several at once.</p>
+      <p class="short">Turn PDFs into Word you can edit</p>
+      <ul><li>Editable</li><li>Pictures</li><li>Scans</li></ul>
+      <span class="go"><span>Open PDF to Word</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
   </section>
 
@@ -119,10 +222,10 @@
 
   <h2 class="sec">Questions</h2>
   <section class="faq">
-    <details><summary>Are my files uploaded anywhere?</summary><p>No. Each tool runs inside your browser. Your files are read from your device and the results are saved straight back to it.</p></details>
-    <details><summary>Why is video converting slower than a desktop app?</summary><p>The video engine runs inside the browser on one processor core. Changing MKV to MP4 is still quick because the picture is copied as it is; making a video smaller or changing its format has to re-encode every frame, which takes longer.</p></details>
-    <details><summary>Does it work on my phone?</summary><p>Yes. Every tool is built for touch screens. Large videos may be too big for a phone's memory; use a computer for those.</p></details>
-    <details><summary>Does it work offline?</summary><p>After you've opened a tool once, it's saved by your browser and keeps working without internet. The video and audio engine downloads the first time you convert something.</p></details>
+    <details class="fold"><summary>Are my files uploaded anywhere?</summary><p>No. Each tool runs inside your browser. Your files are read from your device and the results are saved straight back to it.</p></details>
+    <details class="fold"><summary>Why is video converting slower than a desktop app?</summary><p>The video engine runs inside the browser on one processor core. Changing MKV to MP4 is still quick because the picture is copied as it is; making a video smaller or changing its format has to re-encode every frame, which takes longer.</p></details>
+    <details class="fold"><summary>Does it work on my phone?</summary><p>Yes. Every tool is built for touch screens. Large videos may be too big for a phone's memory; use a computer for those.</p></details>
+    <details class="fold"><summary>Does it work offline?</summary><p>After you've opened a tool once, it's saved by your browser and keeps working without internet. The video and audio engine downloads the first time you convert something.</p></details>
   </section>
 </main>
 

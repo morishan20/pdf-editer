@@ -19,7 +19,12 @@
 <script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 
 <style>
-  main { max-width: 1180px; }
+  .empty-art { display: grid; gap: 12px; justify-items: center; padding: 18px 0 6px; color: var(--muted); font-size: 12.5px; }
+  .empty-art svg { width: 100%; height: 90px; fill: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .empty-art svg rect { animation: k-breathe 3.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+  .empty-art svg rect:nth-child(3n) { animation-delay: -1.2s; }
+  .empty-art svg rect:nth-child(3n+1) { animation-delay: -2.4s; }
+  @keyframes k-breathe { 50% { transform: scaleY(.55); } }
   .ed { display: grid; gap: 10px; padding: 12px; }
   .ed-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
   .ed-head .fname { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 160px; }
@@ -138,7 +143,7 @@
 </svg>
 
 <header class="top">
-  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <a class="home" href="./" aria-label="All tools"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg><span>My Tools</span></a>
   <span class="crumb">Audio editor</span>
 </header>
 
@@ -148,7 +153,7 @@
     <p class="lede">Trim, cut, split into parts, join with crossfades, layer extra tracks like music under a voice, then save in MP3, WAV, M4A, FLAC and 10 more formats. Your audio stays on your device.</p>
   </div>
 
-  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an audio file">
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an audio file" data-rise="0">
     <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg>
     <strong>Choose an audio file or drop it here</strong>
     <p>Almost any audio: MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AMR, APE, WavPack, AC3 and more, plus the sound from videos. Pick several to join them in order.</p>
@@ -157,7 +162,8 @@
   <input type="file" id="openFile" multiple hidden>
   <input type="file" id="addFile" multiple hidden>
   <input type="file" id="trackFile" multiple hidden>
-  <div class="rec-row" id="recRow"><span>or</span><button class="btn rec" id="recEmpty" type="button"><svg class="i"><use href="#i-rec"/></svg><span class="rlbl">Record with the microphone</span></button></div>
+  <div class="rec-row" id="recRow"><span>or</span><button class="btn rec" id="recEmpty" type="button"><svg class="i"><use href="#i-rec"/></svg><span class="rlbl">Record with the microphone</span></button><button class="btn sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try a sample song</button></div>
+  <div class="empty-art" id="emptyArt" aria-hidden="true"><svg viewBox="0 0 1000 80" preserveAspectRatio="none"><rect x="0.0" y="34.5" width="4" height="11.0" rx="2"/><rect x="8.3" y="32.7" width="4" height="14.6" rx="2"/><rect x="16.7" y="28.7" width="4" height="22.7" rx="2"/><rect x="25.0" y="29.3" width="4" height="21.4" rx="2"/><rect x="33.3" y="27.0" width="4" height="26.1" rx="2"/><rect x="41.6" y="24.6" width="4" height="30.8" rx="2"/><rect x="50.0" y="27.8" width="4" height="24.3" rx="2"/><rect x="58.3" y="24.5" width="4" height="30.9" rx="2"/><rect x="66.6" y="24.4" width="4" height="31.3" rx="2"/><rect x="75.0" y="24.7" width="4" height="30.6" rx="2"/><rect x="83.3" y="32.1" width="4" height="15.8" rx="2"/><rect x="91.6" y="32.1" width="4" height="15.8" rx="2"/><rect x="100.0" y="34.3" width="4" height="11.5" rx="2"/><rect x="108.3" y="30.7" width="4" height="18.6" rx="2"/><rect x="116.6" y="30.1" width="4" height="19.8" rx="2"/><rect x="125.0" y="32.3" width="4" height="15.3" rx="2"/><rect x="133.3" y="21.1" width="4" height="37.7" rx="2"/><rect x="141.6" y="16.3" width="4" height="47.4" rx="2"/><rect x="149.9" y="15.8" width="4" height="48.3" rx="2"/><rect x="158.3" y="12.9" width="4" height="54.3" rx="2"/><rect x="166.6" y="18.8" width="4" height="42.3" rx="2"/><rect x="174.9" y="20.9" width="4" height="38.2" rx="2"/><rect x="183.3" y="11.9" width="4" height="56.2" rx="2"/><rect x="191.6" y="22.0" width="4" height="36.0" rx="2"/><rect x="199.9" y="22.3" width="4" height="35.4" rx="2"/><rect x="208.2" y="24.6" width="4" height="30.7" rx="2"/><rect x="216.6" y="29.9" width="4" height="20.3" rx="2"/><rect x="224.9" y="28.8" width="4" height="22.3" rx="2"/><rect x="233.2" y="31.4" width="4" height="17.2" rx="2"/><rect x="241.6" y="30.7" width="4" height="18.6" rx="2"/><rect x="249.9" y="32.7" width="4" height="14.6" rx="2"/><rect x="258.2" y="31.6" width="4" height="16.8" rx="2"/><rect x="266.6" y="31.3" width="4" height="17.3" rx="2"/><rect x="274.9" y="29.2" width="4" height="21.5" rx="2"/><rect x="283.2" y="29.9" width="4" height="20.3" rx="2"/><rect x="291.6" y="31.0" width="4" height="18.0" rx="2"/><rect x="299.9" y="26.7" width="4" height="26.5" rx="2"/><rect x="308.2" y="28.4" width="4" height="23.2" rx="2"/><rect x="316.5" y="31.4" width="4" height="17.2" rx="2"/><rect x="324.9" y="32.9" width="4" height="14.2" rx="2"/><rect x="333.2" y="33.1" width="4" height="13.8" rx="2"/><rect x="341.5" y="32.6" width="4" height="14.7" rx="2"/><rect x="349.9" y="31.9" width="4" height="16.3" rx="2"/><rect x="358.2" y="33.4" width="4" height="13.2" rx="2"/><rect x="366.5" y="29.9" width="4" height="20.3" rx="2"/><rect x="374.9" y="32.7" width="4" height="14.5" rx="2"/><rect x="383.2" y="31.2" width="4" height="17.6" rx="2"/><rect x="391.5" y="33.4" width="4" height="13.2" rx="2"/><rect x="399.8" y="29.5" width="4" height="21.0" rx="2"/><rect x="408.2" y="27.7" width="4" height="24.6" rx="2"/><rect x="416.5" y="31.4" width="4" height="17.2" rx="2"/><rect x="424.8" y="26.8" width="4" height="26.5" rx="2"/><rect x="433.2" y="14.3" width="4" height="51.4" rx="2"/><rect x="441.5" y="16.8" width="4" height="46.4" rx="2"/><rect x="449.8" y="5.2" width="4" height="69.6" rx="2"/><rect x="458.1" y="14.1" width="4" height="51.7" rx="2"/><rect x="466.5" y="20.2" width="4" height="39.7" rx="2"/><rect x="474.8" y="11.5" width="4" height="56.9" rx="2"/><rect x="483.1" y="12.2" width="4" height="55.6" rx="2"/><rect x="491.5" y="23.2" width="4" height="33.6" rx="2"/><rect x="499.8" y="28.4" width="4" height="23.2" rx="2"/><rect x="508.1" y="29.0" width="4" height="22.1" rx="2"/><rect x="516.5" y="27.3" width="4" height="25.4" rx="2"/><rect x="524.8" y="30.5" width="4" height="19.0" rx="2"/><rect x="533.1" y="34.2" width="4" height="11.6" rx="2"/><rect x="541.5" y="32.8" width="4" height="14.4" rx="2"/><rect x="549.8" y="32.4" width="4" height="15.2" rx="2"/><rect x="558.1" y="31.2" width="4" height="17.7" rx="2"/><rect x="566.4" y="22.5" width="4" height="34.9" rx="2"/><rect x="574.8" y="27.3" width="4" height="25.3" rx="2"/><rect x="583.1" y="22.5" width="4" height="35.0" rx="2"/><rect x="591.4" y="24.0" width="4" height="32.0" rx="2"/><rect x="599.8" y="27.8" width="4" height="24.4" rx="2"/><rect x="608.1" y="24.4" width="4" height="31.3" rx="2"/><rect x="616.4" y="31.5" width="4" height="17.1" rx="2"/><rect x="624.8" y="30.0" width="4" height="20.1" rx="2"/><rect x="633.1" y="34.5" width="4" height="10.9" rx="2"/><rect x="641.4" y="34.3" width="4" height="11.5" rx="2"/><rect x="649.7" y="35.1" width="4" height="9.7" rx="2"/><rect x="658.1" y="34.7" width="4" height="10.6" rx="2"/><rect x="666.4" y="31.8" width="4" height="16.4" rx="2"/><rect x="674.7" y="32.3" width="4" height="15.3" rx="2"/><rect x="683.1" y="33.9" width="4" height="12.1" rx="2"/><rect x="691.4" y="29.6" width="4" height="20.8" rx="2"/><rect x="699.7" y="31.6" width="4" height="16.7" rx="2"/><rect x="708.0" y="27.8" width="4" height="24.4" rx="2"/><rect x="716.4" y="19.8" width="4" height="40.4" rx="2"/><rect x="724.7" y="18.6" width="4" height="42.8" rx="2"/><rect x="733.0" y="23.7" width="4" height="32.7" rx="2"/><rect x="741.4" y="8.0" width="4" height="63.9" rx="2"/><rect x="749.7" y="20.0" width="4" height="40.0" rx="2"/><rect x="758.0" y="19.9" width="4" height="40.2" rx="2"/><rect x="766.4" y="14.0" width="4" height="52.0" rx="2"/><rect x="774.7" y="23.1" width="4" height="33.8" rx="2"/><rect x="783.0" y="26.4" width="4" height="27.2" rx="2"/><rect x="791.4" y="31.1" width="4" height="17.8" rx="2"/><rect x="799.7" y="32.9" width="4" height="14.3" rx="2"/><rect x="808.0" y="31.3" width="4" height="17.5" rx="2"/><rect x="816.3" y="33.3" width="4" height="13.4" rx="2"/><rect x="824.7" y="30.2" width="4" height="19.6" rx="2"/><rect x="833.0" y="29.5" width="4" height="20.9" rx="2"/><rect x="841.3" y="26.1" width="4" height="27.9" rx="2"/><rect x="849.7" y="17.1" width="4" height="45.7" rx="2"/><rect x="858.0" y="20.0" width="4" height="40.1" rx="2"/><rect x="866.3" y="16.7" width="4" height="46.5" rx="2"/><rect x="874.6" y="11.5" width="4" height="57.0" rx="2"/><rect x="883.0" y="22.3" width="4" height="35.3" rx="2"/><rect x="891.3" y="24.0" width="4" height="31.9" rx="2"/><rect x="899.6" y="16.8" width="4" height="46.4" rx="2"/><rect x="908.0" y="21.5" width="4" height="37.1" rx="2"/><rect x="916.3" y="29.7" width="4" height="20.6" rx="2"/><rect x="924.6" y="32.2" width="4" height="15.6" rx="2"/><rect x="933.0" y="30.8" width="4" height="18.4" rx="2"/><rect x="941.3" y="31.3" width="4" height="17.4" rx="2"/><rect x="949.6" y="35.1" width="4" height="9.8" rx="2"/><rect x="958.0" y="32.3" width="4" height="15.4" rx="2"/><rect x="966.3" y="32.8" width="4" height="14.4" rx="2"/><rect x="974.6" y="33.5" width="4" height="13.1" rx="2"/><rect x="982.9" y="33.3" width="4" height="13.5" rx="2"/><rect x="991.3" y="33.6" width="4" height="12.8" rx="2"/></svg><span>Your waveform appears here: pick a file, record, or try the sample</span></div>
   <p class="loading-msg" id="loading" hidden>Opening…</p>
 
   <section class="card ed" id="editor" hidden aria-label="Editor">
@@ -451,6 +457,7 @@
         setData(joined, null, 0);
         $("#drop").hidden = true;
         $("#recRow").hidden = true;
+        $("#emptyArt").hidden = true;
         $("#editor").hidden = false;
         $("#exportCard").hidden = false;
         $("#loading").hidden = true;
@@ -482,10 +489,11 @@
       console.warn(e);
       $("#loading").hidden = true;
       toast(/memory|allocation|RangeError/i.test(String(e && (e.message || e.name))) ? "This recording is too long for the browser's memory. Try a shorter file." : "Couldn't open " + (files.length > 1 ? "one of those files" : "this file") + ". It may be damaged or in a format the browser can't read.", true);
-      if (!A.len) { $("#drop").hidden = false; $("#recRow").hidden = false; }
+      if (!A.len) { $("#drop").hidden = false; $("#recRow").hidden = false; $("#emptyArt").hidden = false; }
     }
   }
   dropzone($("#drop"), $("#file"), (files) => openFiles(files, A.len ? "join" : "replace"));
+  Kit.trySample($("#sampleBtn"), "samples/sample-audio.mp3", "sample-audio.mp3", "audio/mpeg", $("#file"));
   $("#openBtn").onclick = () => {
     if (undo.length && !confirm("Open another file? Your edits here will be lost unless you saved them.")) return;
     $("#openFile").click();

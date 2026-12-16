@@ -46,7 +46,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <a class="home" href="./" aria-label="All tools"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg><span>My Tools</span></a>
   <span class="crumb">PDF to Word</span>
 </header>
 
@@ -56,14 +56,15 @@
     <p class="lede">Turn PDF files into Word documents (.docx) you can edit. Nothing is uploaded.</p>
   </div>
 
-  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose PDF files">
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose PDF files" data-rise="0">
     <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12l1.5 5 1.5-4 1.5 4 1.5-5"/></svg>
     <strong>Choose PDF files or drop them here</strong>
     <p>Any PDF: reports, letters, forms, scans. You can add several at once.</p>
   </div>
+  <div class="alt-row"><span>No PDF to hand?</span><button class="btn small sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try a sample PDF</button></div>
   <input type="file" id="file" accept=".pdf,application/pdf" multiple hidden>
 
-  <section class="card" aria-labelledby="setH">
+  <section class="card" aria-labelledby="setH" data-rise="1">
     <h2 id="setH">Settings</h2>
     <div class="choices" role="radiogroup" aria-label="Kind of Word file">
       <label class="choice"><input type="radio" name="mode" value="edit" checked><b>Editable text</b><small>Paragraphs, headings, bold and italic text, fonts and pictures you can edit in Word. Pages without text, like scans, come in as pictures.</small></label>
@@ -104,6 +105,7 @@
     if (word && !added) toast("That's already a Word file. To turn it into a PDF, open it in the PDF editor.", true);
     else if (!added) toast("Those files aren't PDFs.", true);
   });
+  Kit.trySample($("#sampleBtn"), "samples/sample.pdf", "sample.pdf", "application/pdf", $("#file"));
   // Changing the kind of Word file lets finished ones be converted again
   document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", syncBar));
 

@@ -17,17 +17,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="assets/kit.css">
 <style>
-  .join-row { margin-top: 14px; font-weight: 600; }
-  .tags { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
-  .tags summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
-  .tag-note { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .join-row { font-weight: 600; }
+  .tags { border-top: 1px solid var(--line); }
+  .tags > .fields { margin-top: 2px !important; }
+  .tag-note { display: block; margin: 8px 0 12px; color: var(--muted); font-size: 12px; }
 </style>
 <script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 
 </head>
 <body>
 <header class="top">
-  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <a class="home" href="./" aria-label="All tools"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg><span>My Tools</span></a>
   <span class="crumb">Audio converter</span>
 </header>
 
@@ -37,21 +37,23 @@
     <p class="lede">Convert almost any audio file to MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AC3, MP2, WavPack or an iPhone ringtone, many at once, or join them into one file. Conversion runs on your device; nothing is uploaded.</p>
   </div>
 
-  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose audio files">
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose audio files" data-rise="0">
     <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
     <strong>Choose audio or video files, or drop them here</strong>
     <p>Almost any audio: MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AMR, APE, WavPack, AC3, DTS and more, plus the sound from videos.</p>
   </div>
+  <div class="alt-row"><span>No audio to hand?</span><button class="btn small sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try a sample song</button></div>
   <input type="file" id="file" multiple hidden>
 
-  <section class="card" aria-labelledby="setH">
+  <section class="card" aria-labelledby="setH" data-rise="1">
     <h2 id="setH">Settings</h2>
-    <div class="fields">
+    <div class="settings-main">
       <div class="field">
         <label for="fmt">Convert to</label>
         <select id="fmt"></select>
         <small id="fmtNote"></small>
       </div>
+      <div class="fields">
       <div class="field" id="depthField" hidden>
         <label for="depth">Bit depth</label>
         <select id="depth">
@@ -71,6 +73,20 @@
         </select>
       </div>
       <div class="field">
+        <span class="label">Cut (optional)</span>
+        <div class="pair">
+          <input type="text" id="tStart" inputmode="text" placeholder="Start 0:00" aria-label="Start time">
+          <input type="text" id="tEnd" inputmode="text" placeholder="End" aria-label="End time">
+        </div>
+        <small>Minutes:seconds, like 1:30.</small>
+      </div>
+      </div>
+      <label class="check join-row"><input type="checkbox" id="joinAll"> Join all files into one, in the order of the list</label>
+    </div>
+    <details class="more" id="moreOpts">
+      <summary id="moreBtn">More options <span class="changed"></span></summary>
+      <div class="fields">
+      <div class="field">
         <label for="rate">Sample rate</label>
         <select id="rate">
           <option value="0" selected>Keep original</option>
@@ -89,18 +105,6 @@
         </select>
       </div>
       <div class="field">
-        <span class="label">Cut (optional)</span>
-        <div class="inline">
-          <input type="text" id="tStart" inputmode="text" placeholder="Start 0:00" aria-label="Start time" style="width:110px">
-          <input type="text" id="tEnd" inputmode="text" placeholder="End" aria-label="End time" style="width:110px">
-        </div>
-        <small>Minutes:seconds, like 1:30.</small>
-      </div>
-      <div class="field">
-        <span class="label">Loudness</span>
-        <label class="check"><input type="checkbox" id="norm"> Even out the volume</label>
-      </div>
-      <div class="field">
         <label for="vol">Volume change</label>
         <select id="vol">
           <option value="-10">−10 dB (much quieter)</option>
@@ -113,14 +117,18 @@
       </div>
       <div class="field">
         <span class="label">Fade (seconds, optional)</span>
-        <div class="inline">
-          <input type="number" id="fadeIn" min="0" max="60" step="0.5" placeholder="In" aria-label="Fade in seconds" style="width:90px">
-          <input type="number" id="fadeOut" min="0" max="60" step="0.5" placeholder="Out" aria-label="Fade out seconds" style="width:90px">
+        <div class="pair">
+          <input type="number" id="fadeIn" min="0" max="60" step="0.5" placeholder="In" aria-label="Fade in seconds">
+          <input type="number" id="fadeOut" min="0" max="60" step="0.5" placeholder="Out" aria-label="Fade out seconds">
         </div>
       </div>
-    </div>
-    <label class="check join-row"><input type="checkbox" id="joinAll"> Join all files into one, in the order of the list</label>
-    <details class="tags">
+      <div class="field">
+        <span class="label">Loudness</span>
+        <label class="check"><input type="checkbox" id="norm"> Even out the volume</label>
+      </div>
+      </div>
+    </details>
+    <details class="fold tags">
       <summary>Song details (title, artist, album)</summary>
       <div class="fields" style="margin-top:12px">
         <div class="field"><label for="tagTitle">Title</label><input type="text" id="tagTitle" placeholder="Keep the file's own" autocomplete="off"></div>
@@ -171,6 +179,9 @@
   $("#fmt").addEventListener("change", syncFields);
   $("#joinAll").addEventListener("change", () => { syncFields(); syncBar(); });
   syncFields();
+  Kit.pills($("#fmt"));
+  Kit.moreOptions($("#moreOpts"));
+  Kit.trySample($("#sampleBtn"), "samples/sample-audio.mp3", "sample-audio.mp3", "audio/mpeg", $("#file"));
 
   dropzone($("#drop"), $("#file"), (files) => {
     let added = 0;

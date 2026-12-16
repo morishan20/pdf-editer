@@ -79,6 +79,13 @@
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand svg { flex: none; color: var(--accent); }
+  /* the brand mark: an M in a wine circle */
+  svg.mark { width: 26px; height: 26px; transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
+  svg.mark circle { fill: var(--accent-fill); }
+  svg.mark path { fill: none; stroke: var(--accent-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .brand:hover svg.mark { transform: rotate(-8deg) scale(1.06); }
+  .empty-sample { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 8px; border-radius: 6px; text-decoration: underline; text-underline-offset: 3px; }
+  .empty-sample:hover { color: var(--ink); }
   .brand b { font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .doc-name { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .doc-name .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 1px; }
@@ -413,7 +420,7 @@
   <header class="bar topbar">
     <div class="brand">
       <a class="hub-link" href="./" aria-label="All tools" title="All tools"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="hub-back">All tools</span></a><span class="hub-sep" aria-hidden="true"></span>
-      <svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg>
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg>
       <b>My Tools</b>
       <span class="doc-name" id="docName"></span>
     </div>
@@ -530,6 +537,7 @@
             <button class="btn" type="button" id="emptyWord"><svg class="i"><use href="#i-word"/></svg>PDF from Word</button>
             <button class="btn" type="button" id="emptyBlank"><svg class="i"><use href="#i-page"/></svg>Blank page</button>
           </div>
+          <button class="empty-sample" type="button" id="emptySample">No PDF to hand? Try a sample</button>
         </div>
       </div>
       <div class="drop" id="drop" hidden>Drop a PDF to open it, or an image to place it on this page</div>
@@ -3526,6 +3534,14 @@
   $("#emptyOpen").addEventListener("click", () => $("#fileOpen").click());
   $("#emptyImages").addEventListener("click", () => $("#fileImages").click());
   $("#emptyWord").addEventListener("click", () => $("#fileWord").click());
+  // A small two-page report from the site's samples folder, to try the tools on
+  $("#emptySample").addEventListener("click", async () => {
+    try {
+      const r = await fetch("samples/sample.pdf");
+      if (!r.ok) throw new Error(r.status);
+      openFiles([new File([await r.blob()], "sample.pdf", { type: "application/pdf" })]);
+    } catch (e) { toast("Couldn't load the sample. Check your connection.", true); }
+  });
   $("#emptyBlank").addEventListener("click", () => { if (!S.name) S.name = "untitled.pdf"; addBlank(); S.dirty = false; updateChrome(); });
 
   // Search bar

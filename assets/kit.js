@@ -182,10 +182,32 @@
     }
     return new Blob(chunks);
   }
+  /* The desktop app turns on SharedArrayBuffer and ships the multi-core engine: about twice as fast
+     at H.264/H.265 video. Websites can't use it without special server headers. Audio codecs use one
+     core anyway and the multi-core engine takes longer to start, so audio pages keep the single-core one. */
+  let useMT = !!(window.myToolsDesktop && window.crossOriginIsolated && /\/video\.html$/.test(location.pathname));
+  async function loadFFmpeg(onLoadProgress) {
+    await loadScript("vendor/ffmpeg/ffmpeg.js");
+    if (useMT) {
+      const mt = new URL("vendor/ffmpeg-mt/", location.href).href;
+      const ff = new FFmpegWASM.FFmpeg();
+      try {
+        await ff.load({ coreURL: mt + "ffmpeg-core.js", wasmURL: mt + "ffmpeg-core.wasm", workerURL: mt + "ffmpeg-core.worker.js" });
+        onLoadProgress && onLoadProgress(1);
+        return ff;
+      } catch (e) {
+        console.warn("Multi-core engine failed to start; using the single-core one", e);
+        useMT = false;
+        try { ff.terminate(); } catch (_) {}
+      }
+    }
+    return null;
+  }
   function getFFmpeg(onLoadProgress) {
     if (ffP) return ffP;
     ffP = (async () => {
-      await loadScript("vendor/ffmpeg/ffmpeg.js");
+      const mtFF = await loadFFmpeg(onLoadProgress);
+      if (mtFF) return mtFF;
       const base = new URL("vendor/ffmpeg/", location.href).href;
       if (!coreURLs) {
         // The engine is stored in two halves: hosts such as Cloudflare Pages refuse files over 25 MiB

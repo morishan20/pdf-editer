@@ -35,6 +35,21 @@
     <p>MKV, MP4, MOV, AVI, WebM, FLV, WMV, TS, 3GP and more. You can add several at once.</p>
   </div>
   <div class="alt-row"><span>No video to hand?</span><button class="btn small sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try a sample video</button></div>
+  <section class="queue" id="queue" aria-label="Your files">
+  <div class="engine" id="engine" hidden>
+    <span id="engineText">Downloading the video engine (about 31 MB, only the first time)…</span>
+    <div class="bar"><i id="engineBar"></i></div>
+  </div>
+
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <button class="btn" id="stop" type="button" hidden>Stop</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear list</button>
+  </div>
+  <div class="list" id="list" aria-live="polite"></div>
+  </section>
   <input type="file" id="file" accept="video/*,.mkv,.avi,.flv,.wmv,.ts,.m2ts,.mts,.3gp,.m4v,.vob,.ogv,.mpg,.mpeg" multiple hidden>
 
   <section class="card" aria-labelledby="setH" data-rise="1">
@@ -168,19 +183,6 @@
     </details>
   </section>
 
-  <div class="engine" id="engine" hidden>
-    <span id="engineText">Downloading the video engine (about 31 MB, only the first time)…</span>
-    <div class="bar"><i id="engineBar"></i></div>
-  </div>
-
-  <div class="row-actions" id="queueBar" hidden>
-    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
-    <button class="btn" id="stop" type="button" hidden>Stop</button>
-    <span class="grow"></span>
-    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
-    <button class="btn" id="clear" type="button">Clear list</button>
-  </div>
-  <div class="list" id="list" aria-live="polite"></div>
 
   <p class="note">Re-encoding runs on one processor core in the browser, so it is slower than desktop apps: a few minutes of HD video can take several minutes. Changing MKV to MP4 is usually instant because the picture is copied, not re-encoded. Very large files (over about 1.5 GB) may run out of browser memory.</p>
 </main>

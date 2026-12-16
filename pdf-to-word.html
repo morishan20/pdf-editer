@@ -60,6 +60,15 @@
     <p>Any PDF: reports, letters, forms, scans. You can add several at once.</p>
   </div>
   <div class="alt-row"><span>No PDF to hand?</span><button class="btn small sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try a sample PDF</button></div>
+  <section class="queue" id="queue" aria-label="Your files">
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear</button>
+  </div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+  </section>
   <input type="file" id="file" accept=".pdf,application/pdf" multiple hidden>
 
   <section class="card" aria-labelledby="setH" data-rise="1">
@@ -70,13 +79,6 @@
     </div>
   </section>
 
-  <div class="row-actions" id="queueBar" hidden>
-    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
-    <span class="grow"></span>
-    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
-    <button class="btn" id="clear" type="button">Clear</button>
-  </div>
-  <div class="grid" id="grid" aria-live="polite"></div>
 
   <p class="note">Editable text keeps the words, headings and pictures; complex layouts such as columns and tables become simple paragraphs. To read the words in a scan, open it in the <a href="pdf.html">PDF editor</a> and use Read scanned text (OCR) first. Need it the other way round? The <a href="pdf.html">PDF editor</a> opens Word files and saves them as PDF.</p>
 </main>

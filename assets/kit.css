@@ -169,6 +169,22 @@ details[open].more::details-content, details[open].fold::details-content { block
 .drop strong { font-size: 16px; }
 .drop p { margin: 0; color: var(--muted); font-size: 13px; text-wrap: balance; }
 
+/* Your files: right under the upload area, so adding a file visibly does something */
+.queue { display: grid; gap: 10px; scroll-margin-top: 72px; }
+.queue:not(:has(> #queueBar:not([hidden]))):not(:has(> .engine:not([hidden]))) { display: none; }
+.queue:has(> #queueBar:not([hidden])) { padding: 14px; border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line)); border-radius: 10px; background: var(--panel); box-shadow: var(--card-shadow); }
+.queue.flash { animation: k-flash 1s var(--ease); }
+@keyframes k-flash { 0% { box-shadow: 0 0 0 0 var(--accent-soft); } 30% { box-shadow: 0 0 0 7px var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.queue .list > *, .queue .grid > * { animation: k-in .45s var(--ease) both; }
+@keyframes k-in { from { opacity: 0; transform: translateY(-6px); } }
+/* with files in, the upload area becomes a slim "add more" bar and the sample button steps aside */
+main:has(#queueBar:not([hidden])) .drop { grid-auto-flow: column; justify-content: center; align-items: center; gap: 14px; padding: 12px 18px; text-align: left; }
+main:has(#queueBar:not([hidden])) .drop p, main:has(#queueBar:not([hidden])) .alt-row { display: none; }
+main:has(#queueBar:not([hidden])) .drop .glass-ic { --s: 40px; margin: 0; }
+main:has(#queueBar:not([hidden])) .drop .glass-ic svg.i { width: 19px; height: 19px; }
+main:has(#queueBar:not([hidden])) .drop strong { font-size: 14.5px; }
+main:has(#queueBar:not([hidden])) .drop strong::before { content: "+ "; color: var(--accent); }
+
 /* File list */
 .list { display: grid; gap: 8px; }
 .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 12px 14px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }

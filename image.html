@@ -58,6 +58,15 @@
     <p>HEIC, HEIF, JPG, PNG, WebP, AVIF, GIF, BMP, ICO and SVG. You can also paste an image.</p>
   </div>
   <div class="alt-row"><span>No picture to hand?</span><button class="btn small sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try a sample photo</button></div>
+  <section class="queue" id="queue" aria-label="Your files">
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear</button>
+  </div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+  </section>
   <input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden>
 
   <section class="card" aria-labelledby="setH" data-rise="1">
@@ -148,13 +157,6 @@
     </details>
   </section>
 
-  <div class="row-actions" id="queueBar" hidden>
-    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
-    <span class="grow"></span>
-    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
-    <button class="btn" id="clear" type="button">Clear</button>
-  </div>
-  <div class="grid" id="grid" aria-live="polite"></div>
 
   <p class="note">Saved images drop hidden details such as GPS location and camera info. HEIC can be opened here but not saved, because browsers can't write it; pick JPG for the most compatible copy.</p>
 </main>

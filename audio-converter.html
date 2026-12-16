@@ -41,6 +41,22 @@
     <p>Almost any audio: MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WMA, AMR, APE, WavPack, AC3, DTS and more, plus the sound from videos.</p>
   </div>
   <div class="alt-row"><span>No audio to hand?</span><button class="btn small sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try a sample song</button></div>
+  <section class="queue" id="queue" aria-label="Your files">
+  <div class="engine" id="engine" hidden>
+    <span>Downloading the audio engine (about 31 MB, only the first time)…</span>
+    <div class="bar"><i id="engineBar"></i></div>
+  </div>
+
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <button class="btn" id="stop" type="button" hidden>Stop</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear list</button>
+  </div>
+  <div class="list" id="joinBox" aria-live="polite"></div>
+  <div class="list" id="list" aria-live="polite"></div>
+  </section>
   <input type="file" id="file" multiple hidden>
 
   <section class="card" aria-labelledby="setH" data-rise="1">
@@ -137,20 +153,6 @@
     </details>
   </section>
 
-  <div class="engine" id="engine" hidden>
-    <span>Downloading the audio engine (about 31 MB, only the first time)…</span>
-    <div class="bar"><i id="engineBar"></i></div>
-  </div>
-
-  <div class="row-actions" id="queueBar" hidden>
-    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
-    <button class="btn" id="stop" type="button" hidden>Stop</button>
-    <span class="grow"></span>
-    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
-    <button class="btn" id="clear" type="button">Clear list</button>
-  </div>
-  <div class="list" id="joinBox" aria-live="polite"></div>
-  <div class="list" id="list" aria-live="polite"></div>
 
   <p class="note">Want to trim, fade or join files by eye? Use the <a href="audio-editor.html">audio editor</a>.</p>
 </main>

@@ -93,6 +93,48 @@
     for (let n; (n = walker.nextNode());) if (n.data.includes(PG) || n.data.includes(NP)) list.push({ n, t: n.data });
     return list;
   }
+  /* Page-number lines of a long section, measured once: each page's numbers are then drawn straight onto
+     its picture in the line's own font and alignment, instead of taking a new picture of every footer */
+  function numberLines(section, fields) {
+    const base = section.getBoundingClientRect(), range = document.createRange(), seen = new Set(), out = [];
+    for (const f of fields) {
+      const para = f.n.parentElement.closest("p, li, div, td") || f.n.parentElement;
+      if (seen.has(para)) continue;
+      seen.add(para);
+      const nodes = [], walker = document.createTreeWalker(para, NodeFilter.SHOW_TEXT);
+      for (let n; (n = walker.nextNode());) {
+        if (!n.data) continue;
+        range.selectNodeContents(n);
+        const r = range.getClientRects()[0];
+        if (!r) continue;
+        const cs = getComputedStyle(n.parentElement);
+        nodes.push({ text: n.data, x: r.left - base.left, y: r.top - base.top, h: r.height,
+          font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, color: cs.color });
+      }
+      if (nodes.length) out.push({ para, nodes, align: getComputedStyle(para).textAlign });
+    }
+    return out;
+  }
+  // returns where each piece of text went, for the searchable text layer
+  function drawNumbers(g, lines, shiftY, page, pages) {
+    const placed = [];
+    for (const ln of lines) {
+      const widths = ln.nodes.map((n) => { g.font = n.font; return [g.measureText(n.text).width, g.measureText(fill(n.text, page, pages)).width]; });
+      const delta = widths.reduce((a, [o, w]) => a + w - o, 0);
+      let shift = /center/.test(ln.align) ? -delta / 2 : /right|end/.test(ln.align) ? -delta : 0;
+      ln.nodes.forEach((n, i) => {
+        const text = fill(n.text, page, pages);
+        g.font = n.font;
+        g.fillStyle = n.color && !/rgba\(0, 0, 0, 0\)|transparent/.test(n.color) ? n.color : "#000";
+        const m = g.measureText("Hg"), asc = m.fontBoundingBoxAscent || parseFloat(n.font.split(" ")[2]) * 0.8, desc = m.fontBoundingBoxDescent || asc * 0.25;
+        g.textBaseline = "alphabetic";
+        g.fillText(text, n.x + shift, n.y + shiftY + (n.h - asc - desc) / 2 + asc);
+        if (text.trim()) placed.push({ str: text.trim(), x: n.x + shift + (g.measureText(text).width - g.measureText(text.trimStart()).width), y: n.y, w: g.measureText(text.trim()).width, h: n.h });
+        shift += widths[i][1] - widths[i][0];
+      });
+    }
+    return placed;
+  }
   const fill = (str, page, pages) => str.split(PG).join(String(page)).split(NP).join(String(pages));
   /* A page with nothing in its body (for example the one Word's saved page-end mark leaves after a page break) */
   function isEmpty(section) {
@@ -189,6 +231,7 @@
   }
 
   async function convert(file, { onProgress } = {}) {
+    onProgress && onProgress(0, 1, "Loading the Word converter…");
     await ready();
     const buf = await file.arrayBuffer();
     if (isOldDoc(buf)) throw new Error("This is an old Word file (.doc). Open it in Word or Google Docs and save it as .docx first.");
@@ -200,7 +243,7 @@
     const styles = document.createElement("div"), body = document.createElement("div");
     // Word only hyphenates when asked to; the picture step can't draw the browser's own hyphens
     const fix = document.createElement("style");
-    fix.textContent = `#${HOST_ID} *{hyphens:manual!important;-webkit-hyphens:manual!important}`;
+    fix.textContent = `#${HOST_ID} *{hyphens:manual!important;-webkit-hyphens:manual!important}#${HOST_ID} .w2p-blank,#${HOST_ID} .w2p-blank *{color:transparent!important}`;
     host.append(fix, styles, body);
     document.body.append(host);
     try {
@@ -252,53 +295,89 @@
         return { sec, W, total, pageH, padTop, padBottom, slices };
       });
       const count = plan.reduce((n, p) => n + p.slices.length, 0);
+      const MAX_PIXELS = 12e6;     // per picture, within what phones can draw
+      const pagePreview = (c) => {
+        const t = document.createElement("canvas"), k = 360 / c.width;
+        t.width = 360; t.height = Math.round(c.height * k);
+        t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+        preview = t.toDataURL("image/jpeg", 0.85);
+      };
       for (const pl of plan) {
         const { sec, W, total, pageH, padTop, padBottom, slices } = pl;
         const lines = textLines(sec), fields = fieldNodes(sec);
         // 1.8× is sharp on screen and in print while keeping files small
         const scale = Math.min(1.8, MAX_SIDE / Math.max(W, pageH));
         const single = slices.length === 1 && slices[0][0] === 0;
-        let headImg = null, footImg = null;
-        const bands = async () => {
-          if (padTop > 1) headImg = await out.embedJpg(await jpeg(await snap(sec, 0, padTop, scale)));
-          if (padBottom > 1) footImg = await out.embedJpg(await jpeg(await snap(sec, total - padBottom, total, scale)));
-        };
-        // Without page numbers the header and footer look the same on every page, so they are drawn once
-        if (!single && !fields.length) await bands();
+        const textFor = (num) => (fields.length ? lines.map((l) => ({ ...l, str: fill(l.str, num, count) })) : lines);
+        if (single) {
+          // A one-page section: one picture of the whole page, page numbers filled in first
+          onProgress && onProgress(done, count, `Page ${done + 1} of ${count}`);
+          const num = done + 1;
+          for (const f of fields) f.n.data = fill(f.t, num, count);
+          const filled = fields.length ? textLines(sec) : lines;
+          const shot = await snap(sec, 0, total, scale);
+          if (!preview) pagePreview(shot);
+          const page = out.addPage([W * PX, pageH * PX]);
+          const img = await out.embedJpg(await jpeg(shot));
+          shot.width = shot.height = 0;
+          page.drawImage(img, { x: 0, y: (pageH - total) * PX, width: W * PX, height: total * PX });
+          await addTextLayer(out, page, font, filled, 0, 0, pageH);
+          done++;
+          continue;
+        }
+        // A long section: the header and footer are pictured once (page numbers left blank and drawn on each
+        // page later), and the body in as few pictures as fit in memory, then cut into pages
+        const numbers = fields.length ? numberLines(sec, fields) : [];
+        numbers.forEach((n) => n.para.classList.add("w2p-blank"));
+        const head = padTop > 1 ? await snap(sec, 0, padTop, scale) : null;
+        const foot = padBottom > 1 ? await snap(sec, total - padBottom, total, scale) : null;
+        numbers.forEach((n) => n.para.classList.remove("w2p-blank"));
+        const maxH = Math.max(pageH, MAX_PIXELS / (W * scale * scale));
+        let chunk = null;
         for (const [y0, y1] of slices) {
           onProgress && onProgress(done, count, `Page ${done + 1} of ${count}`);
           const num = done + 1;
-          if (fields.length) {
-            for (const f of fields) f.n.data = fill(f.t, num, count);
-            if (!single) await bands();
+          if (!chunk || y1 > chunk.y1) {
+            if (chunk) chunk.c.width = chunk.c.height = 0;
+            // this page and as many after it as fit in one picture
+            let cy1 = y1;
+            for (const [, e] of slices) if (e > cy1 && e - y0 <= maxH) cy1 = e;
+            chunk = { y0, y1: cy1, c: await snap(sec, y0, cy1, scale) };
           }
+          const c = document.createElement("canvas");
+          c.width = Math.round(W * scale); c.height = Math.round(pageH * scale);
+          const g = c.getContext("2d");
+          g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+          if (head) g.drawImage(head, 0, 0);
+          const sy = Math.round((y0 - chunk.y0) * scale), sh = Math.max(1, Math.round((y1 - y0) * scale));
+          g.drawImage(chunk.c, 0, sy, chunk.c.width, sh, 0, Math.round(padTop * scale), chunk.c.width, sh);
+          if (foot) g.drawImage(foot, 0, c.height - foot.height);
+          let placed = [];
+          if (numbers.length) {
+            g.save(); g.scale(scale, scale);
+            // a line belongs to the band its middle is in
+            const mid0 = (n) => n.nodes[0].y + n.nodes[0].h / 2;
+            placed = drawNumbers(g, numbers.filter((n) => mid0(n) < padTop), 0, num, count)
+              .concat(drawNumbers(g, numbers.filter((n) => mid0(n) >= total - padBottom), pageH - total, num, count));
+            g.restore();
+          }
+          if (!preview) pagePreview(c);
           const page = out.addPage([W * PX, pageH * PX]);
-          const Hpt = pageH * PX;
-          const top = single ? 0 : padTop;
-          const shot = await snap(sec, y0, y1, scale);
-          if (!preview) {
-            // A small picture of the first page for previews
-            const t = document.createElement("canvas"), k = 360 / shot.width;
-            t.width = 360; t.height = Math.round(pageH * scale * k);
-            const g = t.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, t.width, t.height);
-            g.drawImage(shot, 0, top * scale * k, t.width, shot.height * k);
-            preview = t.toDataURL("image/jpeg", 0.85);
-          }
-          const img = await out.embedJpg(await jpeg(shot));
-          shot.width = shot.height = 0;
-          page.drawImage(img, { x: 0, y: Hpt - top * PX - (y1 - y0) * PX, width: W * PX, height: (y1 - y0) * PX });
-          if (headImg) page.drawImage(headImg, { x: 0, y: Hpt - padTop * PX, width: W * PX, height: padTop * PX });
-          if (footImg) page.drawImage(footImg, { x: 0, y: 0, width: W * PX, height: padBottom * PX });
-          const numbered = fields.length ? lines.map((l) => ({ ...l, str: fill(l.str, num, count) })) : lines;
-          await addTextLayer(out, page, font, numbered.filter((l) => mid(l) >= y0 && mid(l) < y1), y0, top, pageH);
-          if (!single) {
-            // the header and footer text on every page as well
-            const band = (a, b, at) => numbered.filter((l) => mid(l) >= a && mid(l) < b).map((l) => ({ ...l, y: l.y - a + at }));
-            await addTextLayer(out, page, font, band(0, padTop, 0), 0, 0, pageH);
-            await addTextLayer(out, page, font, band(total - padBottom, total, pageH - padBottom), 0, 0, pageH);
-          }
+          const img = await out.embedJpg(await jpeg(c));
+          c.width = c.height = 0;
+          page.drawImage(img, { x: 0, y: 0, width: W * PX, height: pageH * PX });
+          // lines holding page numbers are replaced by the text exactly where the numbers were drawn
+          const numbered = placed.length ? lines.filter((l) => !l.str.includes(PG) && !l.str.includes(NP)).concat(placed) : textFor(num);
+          await addTextLayer(out, page, font, numbered.filter((l) => mid(l) >= y0 && mid(l) < y1), y0, padTop, pageH);
+          // the header and footer text on every page as well
+          const band = (a, b, at) => numbered.filter((l) => mid(l) >= a && mid(l) < b).map((l) => ({ ...l, y: l.y - a + at }));
+          await addTextLayer(out, page, font, band(0, padTop, 0), 0, 0, pageH);
+          await addTextLayer(out, page, font, band(total - padBottom, total, pageH - padBottom), 0, 0, pageH);
           done++;
         }
+        if (chunk) chunk.c.width = chunk.c.height = 0;
+        if (head) head.width = head.height = 0;
+        if (foot) foot.width = foot.height = 0;
       }
       onProgress && onProgress(count, count, "Saving…");
       return { bytes: await out.save(), pages: count, preview };

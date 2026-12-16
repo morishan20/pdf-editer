@@ -123,8 +123,27 @@
     catch (e) { toast("Couldn't make the zip, probably too big for the browser's memory. Download the files one by one.", true); }
   }
 
+  /* After files are added: say so, and bring the file list into view if it's off screen */
+  function announceAdded(before) {
+    const q = $("#queue");
+    if (!q) return;
+    const n = q.querySelectorAll(".list > *, .grid > *").length - before;
+    if (n <= 0) return;
+    const t = $("#toast");
+    // the page's own message (a skipped file, a problem) stays; otherwise confirm
+    if (!(t && t.classList.contains("show"))) toast(`${n} file${n === 1 ? "" : "s"} added. Choose your settings, then press Convert.`);
+    q.classList.remove("flash"); void q.offsetWidth; q.classList.add("flash");
+    const r = q.getBoundingClientRect();
+    if (r.top < 60 || r.top > innerHeight - 120) q.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
   /* Drop zone: click, keyboard, drag and drop, and paste all feed onFiles */
   function dropzone(zone, input, onFiles) {
+    const feed = onFiles;
+    onFiles = (files) => {
+      const q = $("#queue"), before = q ? q.querySelectorAll(".list > *, .grid > *").length : 0;
+      feed(files);
+      setTimeout(() => announceAdded(before), 60);
+    };
     zone.addEventListener("click", () => input.click());
     zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
     input.addEventListener("change", () => { if (input.files.length) onFiles([...input.files]); input.value = ""; });

@@ -89,6 +89,19 @@
   .glass-ic svg.i { width: 30px; height: 30px; color: #fff; stroke-width: 1.7; filter: drop-shadow(0 0 6px rgb(255 120 140 / .65)); }
   :root[data-theme="light"] .glass-ic::after { background: linear-gradient(145deg, rgb(255 255 255 / .7), rgb(255 255 255 / .35)); border-color: rgb(13 9 10 / .1); box-shadow: inset 0 1px 0 #fff, 0 10px 22px rgb(13 9 10 / .14); }
   :root[data-theme="light"] .glass-ic svg.i { color: #7d1a2d; filter: drop-shadow(0 1px 0 rgb(255 255 255 / .8)); }
+  /* Progress window for slow jobs (a Word file, images, a large PDF): what is happening, and how far along */
+  .busy { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .busy-card { width: min(380px, 100%); display: grid; justify-items: center; gap: 10px; padding: 24px 22px 20px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px rgb(0 0 0 / .45); }
+  .busy-card b { font-size: 16px; }
+  .busy-name { max-width: 100%; color: var(--muted); font: 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .busy-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: busy-spin .8s linear infinite; }
+  .busy-bar { width: 100%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
+  .busy-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .25s; }
+  .busy.waiting .busy-bar i { width: 35%; animation: busy-slide 1.2s ease-in-out infinite; }
+  .busy-step { color: var(--muted); font-size: 13px; min-height: 1.3em; }
+  @keyframes busy-spin { to { transform: rotate(360deg); } }
+  @keyframes busy-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+  @media (prefers-reduced-motion: reduce) { .busy-spin, .busy.waiting .busy-bar i { animation-duration: 3s; } }
   .empty-sample { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 8px; border-radius: 6px; text-decoration: underline; text-underline-offset: 3px; }
   .empty-sample:hover { color: var(--ink); }
   .brand b { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -627,6 +640,10 @@
 
 <dialog id="taskDlg" aria-labelledby="taskTitle"><div class="dlg"></div></dialog>
 
+<div class="busy" id="busy" role="status" aria-live="polite" hidden>
+  <div class="busy-card"><span class="busy-spin" aria-hidden="true"></span><b id="busyTitle"></b><span class="busy-name" id="busyName"></span>
+    <div class="busy-bar" aria-hidden="true"><i id="busyBar"></i></div><span class="busy-step" id="busyStep"></span></div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fileOpen" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,.docx" multiple hidden>
 <input type="file" id="fileAdd" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,.docx" multiple hidden>
@@ -719,6 +736,30 @@
   function textWidth(font, size, bold, s) { mctx.font = cssFont(font, size, bold); return mctx.measureText(s).width; }
 
   let toastTimer;
+  /* The progress window. show() can wait a moment first, so quick jobs don't flash it. */
+  const busy = (() => {
+    let timer = null;
+    return {
+      show(title, name = "", { delay = 0 } = {}) {
+        clearTimeout(timer);
+        const go = () => {
+          $("#busyTitle").textContent = title;
+          $("#busyName").textContent = name;
+          $("#busyStep").textContent = "";
+          $("#busyBar").style.width = "";
+          $("#busy").classList.add("waiting");
+          $("#busy").hidden = false;
+        };
+        if (delay) timer = setTimeout(go, delay); else go();
+      },
+      // frac from 0 to 1 fills the bar; without it the bar just moves to show work is going on
+      step(text, frac) {
+        $("#busyStep").textContent = text;
+        if (frac != null) { $("#busy").classList.remove("waiting"); $("#busyBar").style.width = Math.round(Math.min(1, frac) * 100) + "%"; }
+      },
+      hide() { clearTimeout(timer); $("#busy").hidden = true; },
+    };
+  })();
   function toast(msg, isError) {
     const t = $("#toast");
     t.textContent = msg;
@@ -2200,11 +2241,14 @@
       requestOpen(word.name, async () => {
         $("#loading").textContent = "Turning your Word document into a PDF…";
         $("#loading").hidden = false;
+        busy.show("Turning your Word file into a PDF", word.name);
         let r = null;
-        try { r = await wordToPdf(word, (i, n, label) => { $("#loading").textContent = "Word to PDF: " + label; }); }
+        try {
+          r = await wordToPdf(word, (i, n, label) => busy.step(label, /^Page/.test(label) ? 0.1 + 0.85 * (i / n) : /Saving/.test(label) ? 0.97 : null));
+          if (r) { busy.step(`Opening the PDF (${r.pages} page${r.pages === 1 ? "" : "s"})…`, 1); await openBytes(r.bytes, word.name.replace(/\.docx$/i, "") + ".pdf"); S.dirty = true; updateChrome(); }
+        }
         catch (err) { console.error(err); toast(err.message || "Couldn't convert this Word document.", true); }
-        finally { $("#loading").hidden = true; }
-        if (r) { await openBytes(r.bytes, word.name.replace(/\.docx$/i, "") + ".pdf"); S.dirty = true; updateChrome(); }
+        finally { $("#loading").hidden = true; busy.hide(); }
       });
       return;
     }
@@ -2213,7 +2257,10 @@
       let bytes;
       try { bytes = await readBytes(pdf); } catch (_) { toast(`${pdf.name} couldn't be read.`, true); return; }
       if (!looksPdf(bytes)) { toast(`${pdf.name} isn't a PDF. Choose a file that ends in .pdf.`, true); return; }
-      requestOpen(pdf.name, () => openBytes(bytes, pdf.name));
+      requestOpen(pdf.name, async () => {
+        busy.show("Opening your PDF", pdf.name, { delay: 400 });
+        try { await openBytes(bytes, pdf.name); } finally { busy.hide(); }
+      });
       return;
     }
     const imgs = files.filter(isImageFile);
@@ -2221,12 +2268,15 @@
     requestOpen(imgs.length === 1 ? imgs[0].name : `${imgs.length} images`, async () => {
       $("#loading").textContent = "Making a PDF from your images…";
       $("#loading").hidden = false;
+      busy.show("Making a PDF from your images", imgs.length === 1 ? imgs[0].name : `${imgs.length} images`, { delay: 300 });
       let bytes = null;
       // The loading cover must go away even if an image can't be used, or it blocks the page
-      try { bytes = await imagesToPdf(imgs); }
+      try {
+        bytes = await imagesToPdf(imgs);
+        if (bytes) { busy.step("Opening the PDF…"); await openBytes(bytes, (imgs.length === 1 ? imgs[0].name.replace(/\.[^.]+$/, "") : "images") + ".pdf"); }
+      }
       catch (err) { console.error(err); toast("Couldn't make a PDF from those images. One of them may be damaged.", true); }
-      finally { $("#loading").hidden = true; }
-      if (bytes) openBytes(bytes, (imgs.length === 1 ? imgs[0].name.replace(/\.[^.]+$/, "") : "images") + ".pdf");
+      finally { $("#loading").hidden = true; busy.hide(); }
     });
   }
   async function addFiles(files) {
@@ -2238,8 +2288,9 @@
         if (isPdfFile(f)) { bytes = await readBytes(f); if (!looksPdf(bytes)) { toast(`${f.name} isn't a PDF.`, true); continue; } }
         else if (isImageFile(f)) bytes = await imagesToPdf([f]);
         else if (isWordFile(f)) {
-          toast(`Turning ${f.name} into PDF pages…`);
-          bytes = (await wordToPdf(f)).bytes;
+          busy.show("Adding pages from your Word file", f.name);
+          try { bytes = (await wordToPdf(f, (i, n, label) => busy.step(label, /^Page/.test(label) ? 0.1 + 0.85 * (i / n) : null))).bytes; }
+          finally { busy.hide(); }
         }
         else { toast(`${f.name} isn't a PDF, an image or a Word file.`, true); continue; }
         if (bytes) added.push(...await loadSource(bytes, f.name));

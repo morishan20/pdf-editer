@@ -322,7 +322,7 @@
 
   /* ---------- look: brand mark, footer, pills, More options, samples ---------- */
   const MARK = '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg>';
-  const TOOLS = [["pdf.html", "PDF editor"], ["pdf-to-word.html", "PDF to Word"], ["video.html", "Video converter"], ["audio-editor.html", "Audio editor"], ["audio-converter.html", "Audio converter"], ["image.html", "Image converter"]];
+  const TOOLS = [["pdf.html", "PDF editor"], ["pdf-to-word.html", "PDF to Word"], ["video.html", "Video converter"], ["audio-editor.html", "Audio editor"], ["audio-converter.html", "Audio converter"], ["image.html", "Image converter"], ["look.html", "Photo look copier"]];
   // The footer on every page: the brand, every tool, and the maker
   function footer() {
     const f = $(".foot");

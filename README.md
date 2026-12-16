@@ -11,6 +11,7 @@ A website of file tools that run entirely in the browser. Files are never upload
 | `audio-converter.html` | Audio converter: reads almost any audio (WMA, AMR, APE, ALAC, AC3, DTS…); saves MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, ALAC, AIFF, WavPack, WMA, AC3, MP2, M4R ringtone; batches or join into one |
 | `pdf-to-word.html` | PDF to Word: turns PDFs into editable .docx (headings, bold and italic, fonts, pictures; scans kept as pictures) or an exact-look .docx; batches, locked PDFs and zip. Word to PDF lives in the PDF editor (`word.html` now forwards there) |
 | `image.html` | Image converter and resizer: HEIC, PNG, WebP, GIF, BMP, SVG to JPG, PNG, WebP or AVIF |
+| `look.html` | Photo look copier: reads the colour and tone of an edited photo or screenshot, copies it onto your photos (JPG, PNG, HEIC, RAW; many at once) and saves it as a Lightroom preset (.xmp), LUT (.cube) or HaldCLUT (.png) |
 
 Made by morishan.
 

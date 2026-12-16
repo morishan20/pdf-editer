@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photo Look Copier · My Tools</title>
+<meta name="claude:search" content="A private photo tool that reads the colour and tone look of an edited photo or screenshot and copies it onto your own photos, with a before and after slider. It runs in the browser, works on many photos at once, and saves the look as a Lightroom preset, a .cube LUT or a HaldCLUT image. Similar to a preset maker, colour matcher or LUT generator.">
+<meta name="description" content="Copy the colour and tone of any edited photo or screenshot onto your own photos, and save the look as a Lightroom preset or LUT. Runs in your browser; photos never leave your device.">
+<meta name="author" content="morishan">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/kit.css">
+<script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
+<style>
+  .steps { display: grid; gap: 12px; }
+  @media (min-width: 760px) { .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .steps .drop { height: 100%; align-content: center; }
+  .drop .num { font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  /* with photos in, "Add your photos" becomes a slim bar */
+  .drop.slim, .steps .drop.slim { grid-auto-flow: column; justify-content: center; align-items: center; gap: 14px; padding: 12px 18px; text-align: left; height: auto; align-self: start; }
+  .drop.slim p, .drop.slim .num { display: none; }
+  .drop.slim .glass-ic { --s: 40px; margin: 0; }
+  .drop.slim .glass-ic svg.i { width: 19px; height: 19px; }
+  .drop.slim strong { font-size: 14.5px; }
+  .drop.slim strong::before { content: "+ "; color: var(--accent); }
+
+  /* the chosen look */
+  .refcard { display: grid; gap: 14px; align-content: start; height: 100%; }
+  .refrow { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .refrow img { width: 92px; height: 92px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); display: block; }
+  .refrow .label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .chips li { font: 500 11.5px/1 var(--mono); padding: 6px 9px; border-radius: 99px; background: var(--raised); border: 1px solid var(--line); color: var(--ink); }
+  .viz { display: flex; gap: 14px; align-items: center; }
+  .viz svg { flex: none; width: 76px; height: 76px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); }
+  .sw { display: flex; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 12.5px; }
+  .sw span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); }
+
+  /* saved looks */
+  .mylooks { display: grid; gap: 8px; }
+  .mylooks .pill-glabel { display: flex; align-items: center; gap: 8px; }
+  .looklist { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .lookpill { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 6px 4px 4px; border: 1px solid var(--line); border-radius: 99px; background: var(--raised); color: var(--ink); cursor: pointer; scroll-snap-align: start; font-weight: 600; font-size: 13px; }
+  .lookpill img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+  .lookpill:hover { border-color: var(--ink); }
+  .lookpill[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .lookpill .x { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); font-size: 16px; line-height: 1; }
+  .lookpill .x:hover { background: var(--panel); color: var(--danger); }
+
+  /* preview and settings side by side on wide screens */
+  .work { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .work { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: start; } .viewer { position: sticky; top: 64px; } }
+  .viewer { display: grid; gap: 10px; padding: 14px; border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line)); border-radius: 10px; background: var(--panel); box-shadow: var(--card-shadow); }
+  #view { position: relative; border-radius: 6px; overflow: hidden; background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  #view canvas { display: block; width: 100%; height: auto; }
+  #ca { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--x, 50%)); }
+  #split { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .handle { position: absolute; top: 0; bottom: 0; left: var(--x, 50%); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+  .handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: var(--accent-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2ede6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center / 20px no-repeat; border: 2px solid #f2ede6; box-shadow: 0 2px 10px rgb(0 0 0 / .5); }
+  #split:focus-visible ~ .handle::after { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .tag { position: absolute; top: 10px; padding: 5px 9px; border-radius: 99px; background: rgb(0 0 0 / .62); color: #f2ede6; font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+  .tag.l { left: 10px; } .tag.r { right: 10px; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scroll-snap-type: x proximity; }
+  .strip button { flex: none; width: 58px; height: 58px; padding: 0; border-radius: 6px; border: 2px solid transparent; overflow: hidden; background: var(--raised); cursor: pointer; scroll-snap-align: start; }
+  .strip button[aria-current="true"] { border-color: var(--accent); }
+  .strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #status { margin: 0; min-height: 1.4em; color: var(--muted); font-size: 12.5px; }
+  .hint { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .q-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+  .q-row input[type="range"] { flex: 1; }
+  .q-row output { min-width: 44px; text-align: right; font-family: var(--mono); font-size: 13px; }
+  .card .fields + .row-actions, .settings-main + .row-actions { margin-top: 14px; }
+
+  /* preset buttons */
+  .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; }
+  .preset { display: grid; gap: 3px; justify-items: start; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--ink); cursor: pointer; transition: border-color .12s, transform .15s var(--ease); }
+  .preset:hover:not(:disabled) { border-color: var(--accent); }
+  .preset:active:not(:disabled) { transform: scale(.98); }
+  .preset b { font-weight: 600; font-size: 13.5px; }
+  .preset span { color: var(--muted); font-size: 12px; }
+  .preset .ext { font: 500 11px/1 var(--mono); color: var(--accent); }
+  .preset:disabled { opacity: .45; cursor: default; }
+  details.fold { border-top: 1px solid var(--line); margin-top: 14px; }
+  details.fold ul { margin: 0 0 12px; padding-left: 18px; color: var(--muted); font-size: 13.5px; display: grid; gap: 6px; }
+  details.fold li b { color: var(--ink); }
+  @media (max-width: 560px) { .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viewer { padding: 10px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./" aria-label="All tools"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M9.6 21.6V10.8l6.4 7.4 6.4-7.4v10.8"/></svg><span>My Tools</span></a>
+  <span class="crumb">Photo look copier</span>
+</header>
+
+<main>
+  <div>
+    <h1>Copy a photo's look</h1>
+    <p class="lede">Pick an edited photo or a screenshot of one, and its colours and tones go onto your own photos. Save the look as a Lightroom preset or LUT. Everything happens on your device.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="drop" id="refDrop" tabindex="0" role="button" aria-label="Choose the look to copy" data-rise="0">
+        <span class="glass-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 20L14.5 9.5"/><path d="M13 8l3 3"/><path d="M17 3l.9 2.1L20 6l-2.1.9L17 9l-.9-2.1L14 6l2.1-.9z"/><path d="M8 4l.6 1.4L10 6l-1.4.6L8 8l-.6-1.4L6 6l1.4-.6z"/><path d="M19 13l.6 1.4 1.4.6-1.4.6L19 17l-.6-1.4L17 15l1.4-.6z"/></svg></span>
+        <span class="num">Step 1</span>
+        <strong>Choose the look to copy</strong>
+        <p>An edited photo, or a screenshot of one from Instagram, Pinterest or a chat. You can also paste it.</p>
+      </div>
+      <section class="card refcard" id="refCard" aria-label="The look to copy" hidden>
+        <div class="refrow">
+          <img id="refImg" alt="The photo whose look is copied">
+          <div><div class="label">Look to copy</div><ul class="chips" id="chips"></ul></div>
+        </div>
+        <div class="viz">
+          <svg viewBox="0 0 100 100" aria-label="Tone curve of the look"><path d="M0 100L100 0" stroke="var(--line)" fill="none" stroke-dasharray="3 3"/><path id="curve" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>
+          <div class="sw" id="sw"></div>
+        </div>
+        <div class="row-actions">
+          <button class="btn small" id="refChange" type="button">Change look</button>
+          <button class="btn small" id="saveLook" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Save to My looks</button>
+        </div>
+      </section>
+    </div>
+    <div class="drop" id="tgtDrop" tabindex="0" role="button" aria-label="Add your photos" data-rise="1">
+      <span class="glass-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>
+      <span class="num">Step 2</span>
+      <strong>Add your photos</strong>
+      <p>JPG, PNG, HEIC and RAW, as many as you like.</p>
+    </div>
+  </div>
+  <div class="alt-row" id="altRow"><span>Nothing to hand?</span><button class="btn small sample" id="sampleBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Try sample photos</button></div>
+
+  <section class="mylooks" id="myLooks" aria-label="My looks" hidden>
+    <span class="pill-glabel">My looks <span class="hint" style="text-transform:none;letter-spacing:0;font-weight:400">saved on this device</span></span>
+    <div class="looklist" id="lookList"></div>
+  </section>
+
+  <input type="file" id="refIn" accept="image/*,.heic,.heif,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2,.pef,.srw" hidden>
+  <input type="file" id="tgtIn" accept="image/*,.heic,.heif,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2,.pef,.srw" multiple hidden>
+
+  <div class="work" id="work" hidden>
+    <section class="viewer" id="viewer" aria-label="Before and after">
+      <div id="view">
+        <canvas id="cb"></canvas><canvas id="ca"></canvas>
+        <input type="range" id="split" min="0" max="100" value="50" aria-label="Move the before and after divider">
+        <div class="handle"></div>
+        <span class="tag l">Before</span><span class="tag r">After</span>
+      </div>
+      <p class="hint" id="needRef" hidden>Now choose the look to copy (step 1).</p>
+      <div class="strip" id="strip" aria-label="Your photos"></div>
+      <div class="row-actions">
+        <button class="btn primary" id="saveOne" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save this photo</button>
+        <button class="btn" id="saveAll" type="button">Save all (.zip)</button>
+        <span class="grow"></span>
+        <button class="btn small" id="remove" type="button">Remove</button>
+        <button class="btn small" id="clear" type="button">Clear</button>
+      </div>
+      <p id="status" class="mono" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" aria-labelledby="adjH">
+      <h2 id="adjH">Adjust</h2>
+      <div class="settings-main">
+        <div class="field">
+          <label for="mode">How to copy</label>
+          <select id="mode">
+            <option value="preset" selected>Same look for all (one fixed look that suits any photo, exactly what the preset holds)</option>
+            <option value="match">Match closely (for photos from the same shoot or scene as the look; too strong on very different photos)</option>
+          </select>
+        </div>
+        <div class="fields">
+          <div class="field"><label for="fS">Strength</label><div class="q-row"><input type="range" id="fS" min="0" max="150" value="100"><output id="fSo" for="fS">100%</output></div></div>
+          <div class="field"><label for="fT">Tone</label><div class="q-row"><input type="range" id="fT" min="0" max="150" value="100"><output id="fTo" for="fT">100%</output></div></div>
+          <div class="field"><label for="fC">Colour tint</label><div class="q-row"><input type="range" id="fC" min="0" max="200" value="100"><output id="fCo" for="fC">100%</output></div></div>
+          <div class="field"><label for="fA">Saturation</label><div class="q-row"><input type="range" id="fA" min="0" max="150" value="100"><output id="fAo" for="fA">100%</output></div></div>
+        </div>
+      </div>
+      <details class="more" id="moreOpts">
+        <summary>More options <span class="changed"></span></summary>
+        <div class="fields">
+          <div class="field"><label for="cropT">Crop the look's top</label><div class="q-row"><input type="range" id="cropT" min="0" max="40" value="0"><output id="cropTo" for="cropT">0%</output></div><small>For app buttons or text left in a screenshot. Plain bars are removed on their own.</small></div>
+          <div class="field"><label for="cropB">Crop the look's bottom</label><div class="q-row"><input type="range" id="cropB" min="0" max="40" value="0"><output id="cropBo" for="cropB">0%</output></div></div>
+          <div class="field"><label for="jq">JPG quality</label><div class="q-row"><input type="range" id="jq" min="60" max="100" value="92"><output id="jqo" for="jq">92</output></div></div>
+        </div>
+      </details>
+      <div class="row-actions" style="margin-top:6px"><button class="btn small" id="reset" type="button">Reset sliders</button></div>
+    </section>
+  </div>
+
+  <section class="card" id="presetCard" aria-labelledby="preH" hidden>
+    <h2 id="preH">Save the look as a preset</h2>
+    <p class="hint" style="margin:-4px 0 12px">Reading an edit from a single photo is a careful estimate, so the preset starts gentle. Raise Strength, Tone or Colour tint before saving if you want more.</p>
+    <div class="fields"><div class="field"><label for="pname">Preset name</label><input type="text" id="pname" value="My copied look" maxlength="60" autocomplete="off"></div></div>
+    <div class="presets">
+      <button class="preset" id="xXmp" type="button"><span class="ext">.xmp</span><b>Lightroom preset</b><span>Lightroom mobile, Classic and Camera Raw</span></button>
+      <button class="preset" id="xCube" type="button"><span class="ext">.cube</span><b>LUT</b><span>Photoshop, Affinity, Premiere, DaVinci, Final Cut</span></button>
+      <button class="preset" id="xHald" type="button"><span class="ext">.png</span><b>HaldCLUT</b><span>RawTherapee, G'MIC, darktable</span></button>
+      <button class="preset" id="xAll" type="button"><span class="ext">.zip</span><b>All three</b><span>Every format in one file</span></button>
+    </div>
+    <details class="fold">
+      <summary>How to use the presets</summary>
+      <ul>
+        <li><b>Lightroom mobile:</b> open a photo, tap Presets, tap the three-dot menu, choose Import presets and pick the .xmp or the .zip. <a href="https://helpx.adobe.com/lightroom/mobile/work-with-presets/import-and-export-presets.html" target="_blank" rel="noopener">Adobe's steps ↗</a></li>
+        <li><b>Lightroom Classic or Camera Raw:</b> in the Presets panel, click + and choose Import presets.</li>
+        <li><b>Photoshop:</b> add a Color Lookup adjustment, then Load 3D LUT and pick the .cube. Affinity Photo, Premiere, DaVinci Resolve and Final Cut load it as a LUT too.</li>
+        <li><b>Picsart, Snapseed, VSCO:</b> these can't import preset files. Save the finished photos here, then open them in the app.</li>
+      </ul>
+    </details>
+  </section>
+
+  <p class="note">The <b>Lightroom preset</b> turns the look into normal sliders (tone curve, colour grading and saturation), so it is close but not identical; the <b>.cube</b> and <b>HaldCLUT</b> are exact. Masks, brush edits, retouching, crop, grain and sharpening can't be copied. RAW files use the preview picture stored inside them, and saved photos drop hidden details such as GPS location.</p>
+</main>
+
+<footer class="foot"><span>Photos stay on your device.</span><span>Made by <b>morishan</b></span></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/kit.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const toast = (m, err) => (window.Kit ? Kit.toast(m, err) : console.log(m));
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const sm = (e0, e1, x) => { const t = c01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const tick = () => new Promise((r) => setTimeout(r));
+
+  /* ---------- colour maths (sRGB, CIE Lab D65) ---------- */
+  const s2l = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const l2s = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  const LIN = new Float32Array(256); for (let i = 0; i < 256; i++) LIN[i] = s2l(i / 255);
+  const fLab = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  function rgb2lab(r, g, b) {
+    const x = fLab((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047);
+    const y = fLab(0.2126729 * r + 0.7151522 * g + 0.072175 * b);
+    const z = fLab((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  const iLab = (t) => { const t3 = t * t * t; return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787; };
+  function lab2rgb(L, a, b) {
+    const fy = (L + 16) / 116, X = iLab(fy + a / 500) * 0.95047, Y = iLab(fy), Z = iLab(fy - b / 200) * 1.08883;
+    return [3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z, -0.969266 * X + 1.8760108 * Y + 0.041556 * Z, 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z];
+  }
+  const labCss = (L, a, b) => "rgb(" + lab2rgb(L, a, b).map((v) => Math.round(c01(l2s(c01(v))) * 255)).join(",") + ")";
+
+  /* ---------- what a photo looks like: tone spread, colour cast in shadows, midtones and highlights, saturation ---------- */
+  function stats(px, w, h) {
+    const n = w * h, step = Math.max(1, Math.floor(n / 90000));
+    const Ls = [], As = [], Bs = [];
+    for (let i = 0; i < n; i += step) {
+      const o = i * 4, l = rgb2lab(LIN[px[o]], LIN[px[o + 1]], LIN[px[o + 2]]);
+      Ls.push(l[0]); As.push(l[1]); Bs.push(l[2]);
+    }
+    const m = Ls.length, sorted = Float32Array.from(Ls).sort(), q = new Array(101);
+    for (let k = 0; k <= 100; k++) q[k] = sorted[Math.round((k / 100) * (m - 1))];
+    const lo = q[1], hi = Math.max(q[99], lo + 1), zones = [[], [], []], ts = new Float32Array(m);
+    let sT = 0, sT2 = 0;
+    for (let i = 0; i < m; i++) {
+      const t = c01((Ls[i] - lo) / (hi - lo)); ts[i] = t; sT += t; sT2 += t * t;
+      zones[t < 0.33 ? 0 : t < 0.67 ? 1 : 2].push([Math.hypot(As[i], Bs[i]), As[i], Bs[i], t]);
+    }
+    // a zone's cast is read from its least colourful pixels, which would be grey without the grade
+    const casts = zones.map((z) => {
+      if (z.length < 20) return { a: 0, b: 0 };
+      z.sort((p, r) => p[0] - r[0]);
+      const k = Math.max(10, Math.floor(z.length * 0.2)); let a = 0, b = 0;
+      for (let i = 0; i < k; i++) { a += z[i][1]; b += z[i][2]; }
+      return { a: a / k, b: b / k };
+    });
+    const chroma = [];
+    zones.forEach((z, i) => { for (const p of z) if (p[3] > 0.08 && p[3] < 0.92) chroma.push(Math.hypot(p[1] - casts[i].a, p[2] - casts[i].b)); });
+    chroma.sort((p, r) => p - r);
+    const medC = chroma.length ? chroma[chroma.length >> 1] : 0, meanT = sT / m;
+    ts.sort();
+    return { q, lo, hi, casts, medC, stdT: Math.sqrt(Math.max(0, sT2 / m - meanT * meanT)), medT: ts[m >> 1], bw: medC < 2.5 };
+  }
+
+  /* ---------- looks ---------- */
+  const TONE_N = 257;
+  const contrastC = (v, t) => v + t * (v * v * (3 - 2 * v) - v);
+  // One photo has no "before", so each measure is compared with a typical unedited photo and damped.
+  // The amounts were tuned by grading 12 test photos with 4 known edits and copying each edit from one
+  // photo onto the other 11: stronger settings made the copies further from the real edit, not closer.
+  function lookFromStats(s) {
+    const black = clamp(((s.q[1] - 3) / 100) * 0.5, 0, 0.2);
+    const white = s.q[99] >= 95 ? 1 : clamp(1 - ((95 - s.q[99]) / 100) * 0.35, 0.8, 1);
+    const contrast = clamp((s.stdT / 0.25 - 1) * 0.3, -0.3, 0.3);
+    let midN = clamp((s.q[50] / 100 - black) / (white - black), 0.08, 0.92);
+    midN = 0.46 + 0.15 * (midN - 0.46);
+    let lo = 0.2, hi = 5;
+    for (let i = 0; i < 40; i++) { const g = (lo + hi) / 2; if (contrastC(0.46 ** g, contrast) > midN) lo = g; else hi = g; }
+    const sat = s.bw ? 0 : clamp(1 + 0.2 * (s.medC / 17 - 1), 0.6, 1.25);
+    const casts = s.casts.map((c) => { const C = Math.hypot(c.a, c.b), k = C > 25 ? 25 / C : 1; return { a: c.a * 0.4 * k, b: c.b * 0.4 * k }; });
+    return { black, white, contrast, g: (lo + hi) / 2, sat, casts, bw: s.bw, mid: s.q[50] };
+  }
+  function genericModel(lk) {
+    const tone = new Float32Array(TONE_N);
+    for (let i = 0; i < TONE_N; i++) { const v = (i / (TONE_N - 1)) ** lk.g; tone[i] = (lk.black + (lk.white - lk.black) * contrastC(v, lk.contrast)) * 100; }
+    return { tone, inCast: null, outCast: { casts: lk.casts, lo: 0, hi: 100 }, sat: lk.sat };
+  }
+  function interpQ(q, L) {
+    if (L <= q[0]) return 0; if (L >= q[100]) return 100;
+    let a = 0, b = 100; while (b - a > 1) { const m = (a + b) >> 1; if (q[m] <= L) a = m; else b = m; }
+    const d = q[b] - q[a]; return a + (d > 1e-6 ? (L - q[a]) / d : 0.5);
+  }
+  const atQ = (q, p) => { const i = Math.min(99, Math.floor(p)), f = p - i; return q[i] + (q[i + 1] - q[i]) * f; };
+  // "Match closely": move this photo's whole tone range and casts onto the look's photo. Very close when both
+  // come from the same shoot; on very different photos it overdoes it (a dark photo is forced bright, and so on).
+  function matchModel(T, R) {
+    const raw = new Float32Array(TONE_N);
+    for (let i = 0; i < TONE_N; i++) {
+      const L = (i / (TONE_N - 1)) * 100;
+      raw[i] = L < T.q[0] ? R.q[0] * (T.q[0] > 0 ? L / T.q[0] : 1)
+        : L > T.q[100] ? R.q[100] + ((L - T.q[100]) * (100 - R.q[100])) / Math.max(1e-3, 100 - T.q[100])
+        : atQ(R.q, interpQ(T.q, L));
+    }
+    const tone = new Float32Array(TONE_N), r = 8;
+    for (let i = 0; i < TONE_N; i++) { let s = 0, c = 0; for (let j = Math.max(0, i - r); j <= Math.min(TONE_N - 1, i + r); j++) { s += raw[j]; c++; } tone[i] = s / c; }
+    for (let i = 1; i < TONE_N; i++) if (tone[i] < tone[i - 1]) tone[i] = tone[i - 1];
+    return { tone, inCast: { casts: T.casts, lo: T.lo, hi: T.hi }, outCast: { casts: R.casts, lo: R.lo, hi: R.hi }, sat: R.bw ? 0 : clamp(R.medC / Math.max(T.medC, 1), 0.3, 2) };
+  }
+  const toneAt = (tone, L) => { const x = c01(L / 100) * (TONE_N - 1), i = Math.min(TONE_N - 2, x | 0), f = x - i; return tone[i] + (tone[i + 1] - tone[i]) * f; };
+  function castAt(c, L) {
+    const t = (L - c.lo) / Math.max(1, c.hi - c.lo), ws = 1 - sm(0.15, 0.5, t), wh = sm(0.5, 0.85, t), wm = Math.max(0, 1 - ws - wh), k = c.casts;
+    return [ws * k[0].a + wm * k[1].a + wh * k[2].a, ws * k[0].b + wm * k[1].b + wh * k[2].b];
+  }
+  function transform(L, a, b, M, f) {
+    const L2 = L + (toneAt(M.tone, L) - L) * f.tone;
+    let ia = 0, ib = 0; if (M.inCast) [ia, ib] = castAt(M.inCast, L);
+    const [oa, ob] = castAt(M.outCast, L2), s = Math.max(0, 1 + (M.sat - 1) * f.sat);
+    return [L2, (a - ia * f.color) * s + oa * f.color, (b - ib * f.color) * s + ob * f.color];
+  }
+  // Every look becomes a 3D colour table (the same thing a .cube file holds)
+  function buildLUT(M, f, N) {
+    const out = new Float32Array(N * N * N * 3), m = N - 1; let o = 0;
+    for (let bi = 0; bi < N; bi++) for (let gi = 0; gi < N; gi++) for (let ri = 0; ri < N; ri++) {
+      const R = ri / m, G = gi / m, B = bi / m, lab = rgb2lab(s2l(R), s2l(G), s2l(B));
+      const t = transform(lab[0], lab[1], lab[2], M, f), lin = lab2rgb(t[0], t[1], t[2]);
+      out[o++] = c01(R + (l2s(c01(lin[0])) - R) * f.strength);
+      out[o++] = c01(G + (l2s(c01(lin[1])) - G) * f.strength);
+      out[o++] = c01(B + (l2s(c01(lin[2])) - B) * f.strength);
+    }
+    return out;
+  }
+  function applyLUT(src, dst, lut, N, from, to) {
+    const m = N - 1, I = new Int32Array(256), F = new Float32Array(256), sy = N * 3, sz = N * N * 3;
+    for (let v = 0; v < 256; v++) { const p = (v / 255) * m; let i = Math.floor(p); if (i >= m) i = m - 1; I[v] = i; F[v] = p - i; }
+    for (let o = from; o < to; o += 4) {
+      const r = src[o], g = src[o + 1], b = src[o + 2], fr = F[r], fg = F[g], fb = F[b], base = I[r] * 3 + I[g] * sy + I[b] * sz;
+      for (let c = 0; c < 3; c++) {
+        const p = base + c;
+        const x00 = lut[p] + (lut[p + 3] - lut[p]) * fr, x10 = lut[p + sy] + (lut[p + sy + 3] - lut[p + sy]) * fr;
+        const x01 = lut[p + sz] + (lut[p + sz + 3] - lut[p + sz]) * fr, x11 = lut[p + sz + sy] + (lut[p + sz + sy + 3] - lut[p + sz + sy]) * fr;
+        const y0 = x00 + (x10 - x00) * fg, y1 = x01 + (x11 - x01) * fg;
+        dst[o + c] = (y0 + (y1 - y0) * fb) * 255;
+      }
+      dst[o + 3] = src[o + 3];
+    }
+  }
+  async function applyLUTAsync(src, dst, lut, N, onp) {
+    const chunk = 4 * 400000;
+    for (let i = 0; i < src.length; i += chunk) { applyLUT(src, dst, lut, N, i, Math.min(src.length, i + chunk)); onp && onp(i / src.length); await tick(); }
+  }
+
+  /* ---------- opening photos: JPG, PNG, WebP, HEIC, and RAW (its built-in preview) ---------- */
+  const RAW = /\.(dng|cr2|cr3|nef|nrw|arw|srf|sr2|raf|orf|rw2|pef|srw|3fr|iiq|erf|kdc|mrw|x3f)$/i;
+  const isHeic = (f) => /\.(heic|heif)$/i.test(f.name) || /image\/hei[cf]/.test(f.type);
+  const HEIC_SRC = window.LOOK_HEIC_SRC || "vendor/heic2any.min.js";
+  function loadImg(blob) {
+    return new Promise((res, rej) => {
+      const u = URL.createObjectURL(blob), im = new Image();
+      im.onload = () => res({ src: im, w: im.naturalWidth, h: im.naturalHeight, o: 1, done: () => URL.revokeObjectURL(u) });
+      im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("decode")); };
+      im.src = u;
+    });
+  }
+  function tiffOrientation(d) {
+    try {
+      const le = d[0] === 0x49 && d[1] === 0x49, be = d[0] === 0x4d && d[1] === 0x4d; if (!le && !be) return 1;
+      const dv = new DataView(d.buffer, d.byteOffset), u16 = (o) => dv.getUint16(o, le), ifd = dv.getUint32(4, le), n = u16(ifd);
+      for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (u16(e) === 0x112) return u16(e + 8) || 1; }
+    } catch (e) { /* not a TIFF-based RAW */ }
+    return 1;
+  }
+  function jpegSize(d, off) {
+    let p = off + 2;
+    while (p + 9 < d.length) {
+      if (d[p] !== 0xff) return null;
+      const mk = d[p + 1]; if (mk === 0xd8 || mk === 0x01 || (mk >= 0xd0 && mk <= 0xd7)) { p += 2; continue; }
+      const len = (d[p + 2] << 8) | d[p + 3];
+      if (mk >= 0xc0 && mk <= 0xc2) return { h: (d[p + 5] << 8) | d[p + 6], w: (d[p + 7] << 8) | d[p + 8] };
+      if (mk === 0xda || mk === 0xc3 || len < 2) return null;
+      p += 2 + len;
+    }
+    return null;
+  }
+  async function rawPreview(file) {
+    const d = new Uint8Array(await file.arrayBuffer());
+    let best = null;
+    for (let i = 0, found = 0; i < d.length - 4 && found < 60; i++) {
+      if (d[i] !== 0xff || d[i + 1] !== 0xd8 || d[i + 2] !== 0xff) continue;
+      const k = d[i + 3]; if (!((k >= 0xe0 && k <= 0xef) || k === 0xdb || k === 0xc4 || k === 0xc0 || k === 0xfe)) continue;
+      found++; const sz = jpegSize(d, i);
+      if (sz && sz.w > 64 && (!best || sz.w * sz.h > best.w * best.h)) best = { off: i, w: sz.w, h: sz.h };
+    }
+    if (!best) throw new Error("This RAW file has no preview picture inside it.");
+    const r = await loadImg(new Blob([d.subarray(best.off)], { type: "image/jpeg" }));
+    r.o = tiffOrientation(d); return r;
+  }
+  async function heic(file) {
+    try { const b = await createImageBitmap(file, { imageOrientation: "from-image" }); return { src: b, w: b.width, h: b.height, o: 1, done: () => b.close() }; }
+    catch (e) { /* not Safari: decode it here */ }
+    try {
+      if (!window.heic2any) await (window.Kit ? Kit.loadScript(HEIC_SRC) : Promise.reject());
+      const r = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.95 });
+      return loadImg(Array.isArray(r) ? r[0] : r);
+    } catch (e) { throw new Error("Couldn't read this HEIC photo."); }
+  }
+  async function decodeFile(f) {
+    if (f.canvas) return { src: f.canvas, w: f.canvas.width, h: f.canvas.height, o: 1, done() {} };
+    if (RAW.test(f.name)) return rawPreview(f);
+    if (isHeic(f)) return heic(f);
+    try { return await loadImg(f); } catch (e) { throw new Error("Couldn't open " + f.name + ". Try a JPG or PNG."); }
+  }
+  // iPhones and iPads refuse canvases above about 16.7 million pixels
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const MAX_AREA = IOS ? 16e6 : 50e6;
+  function toCanvas(r, maxSide, maxArea) {
+    const rot = r.o === 6 || r.o === 8, W = rot ? r.h : r.w, H = rot ? r.w : r.h;
+    let s = Math.min(1, maxSide / Math.max(W, H)); if (maxArea) s = Math.min(s, Math.sqrt(maxArea / (W * H)));
+    const cw = Math.max(1, Math.round(W * s)), ch = Math.max(1, Math.round(H * s));
+    const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    if (!x) throw new Error("This photo is too big for this browser's memory.");
+    x.imageSmoothingQuality = "high";
+    if (r.o === 6) { x.translate(cw, 0); x.rotate(Math.PI / 2); }
+    else if (r.o === 8) { x.translate(0, ch); x.rotate(-Math.PI / 2); }
+    else if (r.o === 3) { x.translate(cw, ch); x.rotate(Math.PI); }
+    rot ? x.drawImage(r.src, 0, 0, ch, cw) : x.drawImage(r.src, 0, 0, cw, ch);
+    return c;
+  }
+  // Screenshots: plain bars around the picture are trimmed off before the look is read
+  function autoTrim(c) {
+    const w = c.width, h = c.height, d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+    const lum = (o) => d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11;
+    const flat = (n, get) => { let s = 0, s2 = 0, k = 0; for (let i = 0; i < n; i += 2) { const v = get(i); s += v; s2 += v * v; k++; } const m = s / k; return s2 / k - m * m < 16; };
+    const rowF = (y) => flat(w, (x) => lum((y * w + x) * 4)), colF = (x) => flat(h, (y) => lum((y * w + x) * 4));
+    let t = 0, b = h - 1, l = 0, r = w - 1;
+    while (t < h * 0.4 && rowF(t)) t++;
+    while (b > h * 0.6 && rowF(b)) b--;
+    while (l < w * 0.4 && colF(l)) l++;
+    while (r > w * 0.6 && colF(r)) r--;
+    return { x: l, y: t, w: r - l + 1, h: b - t + 1 };
+  }
+
+  /* ---------- sample photos, drawn here so nothing is downloaded ---------- */
+  function scene(w, h, v) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d");
+    const sky = x.createLinearGradient(0, 0, 0, h * 0.62);
+    sky.addColorStop(0, v === 1 ? "#5d93c9" : "#6fa3d8"); sky.addColorStop(1, v === 1 ? "#f0d7b5" : "#e6ecef"); x.fillStyle = sky; x.fillRect(0, 0, w, h);
+    x.fillStyle = "#f4f4f2"; for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(w * ((0.12 + i * 0.21 + v * 0.1) % 1), h * (0.12 + (i % 2) * 0.08), w * 0.08, h * 0.035, 0, 0, 7); x.fill(); }
+    x.fillStyle = "#fff6df"; x.beginPath(); x.arc(w * (v === 1 ? 0.72 : v === 2 ? 0.5 : 0.25), h * 0.3, h * 0.07, 0, 7); x.fill();
+    const hill = (base, amp, col, ph) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 60; i++) x.lineTo((i / 60) * w, h * base - amp * h * (Math.sin(i / 7 + ph) * 0.6 + Math.sin(i / 3.1 + ph * 2) * 0.4)); x.lineTo(w, h); x.fill(); };
+    hill(0.6, 0.06, "#7d93a0", v * 2); hill(0.68, 0.05, v === 2 ? "#5d6e3e" : "#4f6e48", 1 + v); hill(0.8, 0.03, v === 2 ? "#9a8a4e" : "#7c8a4e", 3 + v);
+    x.fillStyle = "#a8a59f"; x.beginPath(); x.moveTo(w * 0.45, h); x.quadraticCurveTo(w * 0.55, h * 0.85, w * 0.52, h * 0.79); x.lineTo(w * 0.54, h * 0.79); x.quadraticCurveTo(w * 0.62, h * 0.88, w * 0.62, h); x.fill();
+    for (let i = 0; i < 7; i++) { const X = ((i * 0.137 + v * 0.3) % 1) * w, Y = h * (0.7 + (i % 3) * 0.04), R = h * (0.035 + (i % 2) * 0.02); x.fillStyle = "#5a3d27"; x.fillRect(X - R * 0.12, Y, R * 0.24, R * 1.3); x.fillStyle = i % 2 ? "#2f5d33" : "#3e6e2f"; x.beginPath(); x.arc(X, Y, R, 0, 7); x.fill(); }
+    x.fillStyle = "#c4462f"; x.fillRect(w * 0.3, h * 0.66, w * 0.07, h * 0.06); x.fillStyle = "#7a2b1f"; x.beginPath(); x.moveTo(w * 0.29, h * 0.66); x.lineTo(w * 0.335, h * 0.62); x.lineTo(w * 0.38, h * 0.66); x.fill();
+    const sh = x.createLinearGradient(0, h * 0.78, 0, h); sh.addColorStop(0, "rgba(14,14,16,0)"); sh.addColorStop(1, "rgba(14,14,16,.9)"); x.fillStyle = sh; x.fillRect(0, h * 0.78, w, h * 0.22);
+    return c;
+  }
+  // the sample look: a faded, warm and teal grade, framed like a phone screenshot
+  function sampleRef() {
+    const c = scene(900, 600, 1), x = c.getContext("2d"), d = x.getImageData(0, 0, 900, 600);
+    const lk = { black: 0.1, white: 0.92, contrast: 0.3, g: 1.1, sat: 0.72, casts: [{ a: -11, b: -14 }, { a: 2, b: 5 }, { a: 8, b: 22 }] };
+    applyLUT(d.data, d.data, buildLUT(genericModel(lk), { strength: 1, tone: 1, color: 1, sat: 1 }, 33), 33, 0, d.data.length);
+    x.putImageData(d, 0, 0);
+    const s = document.createElement("canvas"); s.width = 900; s.height = 900; const y = s.getContext("2d");
+    y.fillStyle = "#ffffff"; y.fillRect(0, 0, 900, 900); y.drawImage(c, 0, 150);
+    return s;
+  }
+
+  /* ---------- state ---------- */
+  const ST = { ref: null, look: null, gen: null, targets: [], sel: 0, f: { strength: 1, tone: 1, color: 1, sat: 1 }, lookId: null };
+  const SLIDERS = [["fS", "strength"], ["fT", "tone"], ["fC", "color"], ["fA", "sat"]];
+  const mode = () => $("#mode").value;
+  const status = (m) => { $("#status").textContent = m; };
+  let uid = 0;
+
+  function readLook() {
+    const r = ST.ref;
+    if (r.canvas) {
+      const box = r.trim, ct = +$("#cropT").value / 100, cb = +$("#cropB").value / 100;
+      const y = Math.round(box.y + box.h * ct), hh = Math.max(8, Math.round(box.h * (1 - ct - cb)));
+      r.stats = stats(r.canvas.getContext("2d", { willReadFrequently: true }).getImageData(box.x, y, box.w, hh).data, box.w, hh);
+    }
+    ST.look = lookFromStats(r.stats);
+    refit();
+    describe();
+    layout();
+    schedule();
+  }
+  function refit() { if (ST.look) { ST.gen = genericModel(ST.look); drawCurve(); } }
+  function drawCurve() {
+    const pts = []; for (let i = 0; i <= 50; i++) pts.push(i * 2 + " " + (100 - clamp(toneAt(ST.gen.tone, i * 2), 0, 100)).toFixed(1));
+    $("#curve").setAttribute("d", "M" + pts.join("L"));
+  }
+  const hueName = (a, b) => { const h = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; return h < 20 || h >= 340 ? "Pink" : h < 50 ? "Red" : h < 80 ? "Warm" : h < 110 ? "Yellow" : h < 170 ? "Green" : h < 225 ? "Teal" : h < 285 ? "Blue" : "Purple"; };
+  function describe() {
+    const s = ST.ref.stats, k = ST.look, out = [];
+    if (s.q[50] < 38) out.push("Dark and moody"); else if (s.q[50] > 62) out.push("Bright and airy");
+    if (s.q[1] > 8) out.push("Faded blacks");
+    if (s.q[99] < 90) out.push("Soft highlights");
+    if (s.stdT > 0.3) out.push("Punchy contrast"); else if (s.stdT < 0.2) out.push("Low contrast");
+    if (s.bw) out.push("Black and white"); else if (s.medC < 11) out.push("Muted colours"); else if (s.medC > 25) out.push("Rich colours");
+    ["shadows", "midtones", "highlights"].forEach((z, i) => { const c = s.casts[i]; if (Math.hypot(c.a, c.b) > 6) out.push(hueName(c.a, c.b) + " " + z); });
+    if (!out.length) out.push("Natural, close to neutral");
+    $("#chips").innerHTML = out.map((t) => "<li>" + esc(t) + "</li>").join("");
+    drawCurve();
+    $("#sw").innerHTML = ["Shadows", "Midtones", "Highlights"].map((z, i) => { const c = s.casts[i]; return '<span><i style="background:' + labCss([35, 60, 82][i], c.a * 1.6, c.b * 1.6) + '"></i>' + z + "</span>"; }).join("");
+  }
+  function setRef(canvas, thumb) {
+    ST.ref = { canvas, trim: autoTrim(canvas) };
+    ST.lookId = null;
+    $("#refImg").src = thumb || refThumb(canvas);
+    $("#cropT").value = 0; $("#cropB").value = 0; outs();
+    readLook(); drawLooks();
+  }
+  function refThumb(canvas) {
+    const t = autoTrim(canvas), s = Math.min(1, 200 / Math.max(t.w, t.h)), c = document.createElement("canvas");
+    c.width = Math.round(t.w * s); c.height = Math.round(t.h * s);
+    c.getContext("2d").drawImage(canvas, t.x, t.y, t.w, t.h, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.8);
+  }
+  async function addTargets(files) {
+    if (ST.targets.length && ST.targets[0].sample) ST.targets = [];
+    let i = 0, added = 0;
+    for (const f of files) {
+      status("Opening " + ++i + " of " + files.length + "…");
+      try {
+        const dec = await decodeFile(f);
+        const pc = toCanvas(dec, 1400), th = toCanvas(dec, 160);
+        dec.done();
+        const base = pc.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, pc.width, pc.height);
+        ST.targets.push({ id: ++uid, file: f, name: f.name, sample: !!f.canvas, base, stats: stats(base.data, pc.width, pc.height), thumb: th.toDataURL("image/jpeg", 0.7) });
+        added++;
+      } catch (e) { toast(e.message || "Couldn't open " + f.name, true); }
+      await tick();
+    }
+    status("");
+    if (added) { ST.sel = ST.targets.length - added; toast(added + " photo" + (added === 1 ? "" : "s") + " added."); }
+    refit(); layout(); schedule();
+    if (added) { const v = $("#viewer"), r = v.getBoundingClientRect(); if (r.top > innerHeight - 160) v.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }
+  }
+  async function pickRef(f) {
+    status("Reading the look…");
+    try { const dec = await decodeFile(f), c = toCanvas(dec, 900); dec.done(); setRef(c); toast("Look read from " + (f.name || "the picture") + "."); }
+    catch (e) { toast(e.message || "Couldn't open that picture.", true); }
+    status("");
+  }
+  function layout() {
+    const hasRef = !!ST.ref, hasT = ST.targets.length > 0;
+    $("#refDrop").hidden = hasRef; $("#refCard").hidden = !hasRef;
+    $("#work").hidden = !hasT; $("#presetCard").hidden = !hasRef;
+    $("#needRef").hidden = hasRef;
+
+    $("#altRow").hidden = hasRef && hasT;
+    // with photos in, the add area shrinks to a slim bar
+    const d = $("#tgtDrop"); d.classList.toggle("slim", hasT);
+    d.querySelector("strong").textContent = hasT ? "Add more photos" : "Add your photos";
+    for (const id of ["saveOne", "saveAll"]) $("#" + id).disabled = !hasRef || busy;
+    $("#saveAll").textContent = ST.targets.length > 1 ? "Save all " + ST.targets.length + " (.zip)" : "Save all (.zip)";
+    $("#saveAll").hidden = ST.targets.length < 2;
+    $("#strip").hidden = ST.targets.length < 2;
+    $("#strip").innerHTML = ST.targets.map((t, i) => '<button type="button" data-i="' + i + '" aria-label="Photo ' + (i + 1) + ": " + esc(t.name) + '" aria-current="' + (i === ST.sel) + '"><img alt="" src="' + t.thumb + '"></button>').join("");
+  }
+  const modelFor = (t) => (mode() === "match" ? matchModel(t.stats, ST.ref.stats) : ST.gen);
+  let pend = 0;
+  const schedule = () => { if (!pend) pend = requestAnimationFrame(render); };
+  function render() {
+    pend = 0;
+    const t = ST.targets[ST.sel]; if (!t) return;
+    const { width: w, height: h } = t.base, cb = $("#cb"), ca = $("#ca");
+    if (cb.dataset.id != t.id) { cb.width = ca.width = w; cb.height = ca.height = h; cb.getContext("2d").putImageData(t.base, 0, 0); cb.dataset.id = t.id; }
+    if (!ST.gen) { ca.getContext("2d").putImageData(t.base, 0, 0); return; }
+    const lut = buildLUT(modelFor(t), ST.f, 25), out = new ImageData(w, h);
+    applyLUT(t.base.data, out.data, lut, 25, 0, t.base.data.length);
+    ca.getContext("2d").putImageData(out, 0, 0);
+  }
+
+  /* ---------- My looks: saved on this device ---------- */
+  const LOOKS_KEY = "look-copier-looks";
+  const getLooks = () => { try { return JSON.parse(localStorage.getItem(LOOKS_KEY) || "[]"); } catch (e) { return []; } };
+  const putLooks = (l) => { try { localStorage.setItem(LOOKS_KEY, JSON.stringify(l)); return true; } catch (e) { toast("Couldn't save: this browser's storage is full or turned off.", true); return false; } };
+  function drawLooks() {
+    const l = getLooks();
+    $("#myLooks").hidden = !l.length;
+    $("#lookList").innerHTML = l.map((k) => '<span class="lookpill" role="button" tabindex="0" data-id="' + esc(k.id) + '" aria-pressed="' + (k.id === ST.lookId) + '"><img alt="" src="' + esc(k.thumb) + '">' + esc(k.name) + '<span class="x" role="button" tabindex="0" data-del="' + esc(k.id) + '" aria-label="Delete ' + esc(k.name) + '">×</span></span>').join("");
+  }
+  function useLook(id) {
+    const k = getLooks().find((x) => x.id === id); if (!k) return;
+    ST.ref = { stats: k.stats }; ST.lookId = id;
+    $("#refImg").src = k.thumb; $("#pname").value = k.name; outs();
+    readLook(); drawLooks(); toast("Using “" + k.name + "”.");
+  }
+  $("#saveLook").addEventListener("click", () => {
+    if (!ST.ref) return;
+    const name = ($("#pname").value.trim() || "My copied look").slice(0, 60), s = ST.ref.stats;
+    const round = (v) => Math.round(v * 100) / 100;
+    const entry = { id: "l" + Date.now().toString(36), name, thumb: $("#refImg").src, stats: { q: s.q.map(round), lo: round(s.lo), hi: round(s.hi), casts: s.casts.map((c) => ({ a: round(c.a), b: round(c.b) })), medC: round(s.medC), stdT: round(s.stdT), medT: round(s.medT), bw: s.bw } };
+    const l = getLooks().filter((k) => k.name !== name); l.unshift(entry);
+    if (putLooks(l.slice(0, 30))) { ST.lookId = entry.id; drawLooks(); toast("Saved “" + name + "” to My looks."); }
+  });
+  $("#lookList").addEventListener("click", (e) => {
+    const del = e.target.closest("[data-del]");
+    if (del) { e.stopPropagation(); putLooks(getLooks().filter((k) => k.id !== del.dataset.del)); if (ST.lookId === del.dataset.del) ST.lookId = null; drawLooks(); toast("Look deleted."); return; }
+    const p = e.target.closest(".lookpill"); if (p) useLook(p.dataset.id);
+  });
+  $("#lookList").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
+
+  /* ---------- saving ---------- */
+  let dl = null;
+  const dlP = (async () => { try { if (window.claude && window.claude.use) dl = await window.claude.use("downloads"); } catch (e) { /* not inside Claude */ } return dl; })();
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u) { let c = -1; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+  // a plain "stored" zip: photos are already compressed, so this is quick and needs no library
+  async function makeZip(files) {
+    const enc = new TextEncoder(), parts = [], cen = [], used = new Set(); let off = 0;
+    for (const f of files) {
+      let name = f.name, i = 1; while (used.has(name)) name = f.name.replace(/(\.[^.]+)?$/, (m) => " (" + i++ + ")" + m); used.add(name);
+      const d = f.data instanceof Blob ? new Uint8Array(await f.data.arrayBuffer()) : typeof f.data === "string" ? enc.encode(f.data) : f.data;
+      const nm = enc.encode(name), crc = crc32(d), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      parts.push(h, nm, d); cen.push(c, nm); off += 30 + nm.length + d.length;
+    }
+    const size = cen.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, e], { type: "application/zip" });
+  }
+  const MIME = { jpg: "image/jpeg", png: "image/png", zip: "application/zip", xmp: "application/rdf+xml", cube: "text/plain" };
+  async function saveFile(name, blob, photo) {
+    if (!dl && window.claude) await Promise.race([dlP, new Promise((r) => setTimeout(r, 3000))]);
+    if (dl) { // inside Claude: only some file types may be saved, so presets go in a zip
+      if (/\.(xmp|cube)$/i.test(name)) { blob = await makeZip([{ name, data: blob }]); name += ".zip"; }
+      try { await dl.save({ filename: name, data: blob }); toast("Saved " + name); }
+      catch (e) { if (e && e.code !== "declined") toast("Couldn't save: " + (e.message || e.code), true); }
+      return;
+    }
+    // phones: the share sheet has "Save Image", which puts the photo in the camera roll
+    if (photo && matchMedia("(pointer: coarse)").matches && navigator.canShare) {
+      const file = new File([blob], name, { type: blob.type || "image/jpeg" });
+      if (navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+    }
+    if (window.Kit) Kit.deliver(name, blob);
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  }
+  async function renderFull(t, onp) {
+    let c;
+    if (t.sample) c = scene(1800, 1200, t.file.v);
+    else { const dec = await decodeFile(t.file); c = toCanvas(dec, 1e5, MAX_AREA); dec.done(); }
+    const x = c.getContext("2d", { willReadFrequently: true }), img = x.getImageData(0, 0, c.width, c.height);
+    await applyLUTAsync(img.data, img.data, buildLUT(modelFor(t), ST.f, 33), 33, onp);
+    x.putImageData(img, 0, 0);
+    const b = await new Promise((r) => c.toBlob(r, "image/jpeg", +$("#jq").value / 100));
+    c.width = c.height = 0;
+    if (!b) throw new Error("This photo is too big for this browser's memory.");
+    return b;
+  }
+  const outName = (t) => t.name.replace(/\.[^.]+$/, "") + "-look.jpg";
+  let busy = false;
+  async function guard(fn) {
+    if (busy) return; busy = true;
+    const btns = [...document.querySelectorAll("#work button, #presetCard button")]; btns.forEach((b) => (b.disabled = true));
+    try { await fn(); } catch (e) { toast(e.message || "Something went wrong.", true); }
+    busy = false; btns.forEach((b) => (b.disabled = false)); status(""); layout();
+  }
+
+  /* ---------- preset files ---------- */
+  const pname = () => ($("#pname").value.trim() || "Copied look").replace(/[\\/:*?"<>|]+/g, "").slice(0, 60);
+  const slug = () => pname().replace(/\s+/g, "-");
+  const xmlEsc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
+  function lrHue(a, b) {
+    const C = Math.hypot(a, b) || 1, [r, g, bl] = lab2rgb(60, (a / C) * 40, (b / C) * 40).map((v) => l2s(c01(v)));
+    const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), d = mx - mn; if (d < 1e-6) return 0;
+    const h = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4;
+    return Math.round((h * 60 + 360) % 360);
+  }
+  function makeXMP() {
+    const f = ST.f, M = ST.gen, s = f.strength, pts = [];
+    for (const v of [0, 16, 32, 64, 96, 128, 160, 192, 224, 240, 255]) {
+      const L = rgb2lab(LIN[v], LIN[v], LIN[v])[0], L2 = L + (toneAt(M.tone, L) - L) * f.tone, o = l2s(c01(lab2rgb(L2, 0, 0)[1])) * 255;
+      pts.push(v + ", " + Math.round(clamp(v + (o - v) * s, 0, 255)));
+    }
+    // the tint the look gives a grey in the shadows, midtones and highlights becomes Lightroom's colour grading
+    const grade = (L) => { const t = transform(L, 0, 0, M, f), a = t[1] * s, b = t[2] * s; return { h: lrHue(a, b), s: Math.round(clamp(Math.hypot(a, b) * 3, 0, 100)) }; };
+    const [sh, md, hl] = [22, 50, 80].map(grade);
+    const satAmt = Math.round(clamp((M.sat - 1) * f.sat * s * 100, -100, 100)), gray = M.sat === 0 && f.sat * s >= 0.5;
+    const uuid = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const seq = (l) => "<rdf:Seq>\n" + l.map((p) => "     <rdf:li>" + p + "</rdf:li>").join("\n") + "\n    </rdf:Seq>";
+    const alt = (v) => '<rdf:Alt>\n     <rdf:li xml:lang="x-default">' + v + "</rdf:li>\n    </rdf:Alt>";
+    const tag = (n, v) => "   <crs:" + n + ">\n    " + v + "\n   </crs:" + n + ">";
+    const attrs = { PresetType: "Normal", Cluster: "", UUID: uuid, SupportsAmount: "False", SupportsAmount2: "True", SupportsColor: "True", SupportsMonochrome: "True", SupportsHighDynamicRange: "True", SupportsNormalDynamicRange: "True", SupportsSceneReferred: "True", SupportsOutputReferred: "True", RequiresRGBTables: "False", CameraModelRestriction: "", Copyright: "", ContactInfo: "", Version: "15.0", ProcessVersion: "11.0",
+      Saturation: gray ? 0 : satAmt, ConvertToGrayscale: gray ? "True" : "False", ToneCurveName2012: "Custom",
+      SplitToningShadowHue: sh.h, SplitToningShadowSaturation: sh.s, SplitToningHighlightHue: hl.h, SplitToningHighlightSaturation: hl.s, SplitToningBalance: 0,
+      ColorGradeMidtoneHue: md.h, ColorGradeMidtoneSat: md.s, ColorGradeShadowLum: 0, ColorGradeMidtoneLum: 0, ColorGradeHighlightLum: 0, ColorGradeBlending: 50, ColorGradeGlobalHue: 0, ColorGradeGlobalSat: 0, ColorGradeGlobalLum: 0, HasSettings: "True" };
+    return '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0">\n <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description rdf:about=""\n    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"\n' +
+      Object.entries(attrs).map(([n, v]) => '   crs:' + n + '="' + v + '"').join("\n") + ">\n" +
+      [tag("Name", alt(xmlEsc(pname()))), tag("ShortName", alt("")), tag("SortName", alt("")), tag("Group", alt("Look copier")), tag("Description", alt("Made with the photo look copier")),
+        tag("ToneCurvePV2012", seq(pts)), tag("ToneCurvePV2012Red", seq(["0, 0", "255, 255"])), tag("ToneCurvePV2012Green", seq(["0, 0", "255, 255"])), tag("ToneCurvePV2012Blue", seq(["0, 0", "255, 255"]))].join("\n") +
+      "\n  </rdf:Description>\n </rdf:RDF>\n</x:xmpmeta>\n";
+  }
+  function makeCube() {
+    const N = 33, lut = buildLUT(ST.gen, ST.f, N), L = ['TITLE "' + pname().replace(/"/g, "") + '"', "# Made with the photo look copier", "LUT_3D_SIZE " + N, "DOMAIN_MIN 0.0 0.0 0.0", "DOMAIN_MAX 1.0 1.0 1.0"];
+    for (let i = 0; i < lut.length; i += 3) L.push(lut[i].toFixed(6) + " " + lut[i + 1].toFixed(6) + " " + lut[i + 2].toFixed(6));
+    return L.join("\n") + "\n";
+  }
+  function makeHald() { // level 8: a 512 × 512 picture holding a 64-step colour cube
+    const N = 64, lut = buildLUT(ST.gen, ST.f, N), c = document.createElement("canvas"); c.width = c.height = 512;
+    const x = c.getContext("2d"), img = x.createImageData(512, 512);
+    for (let i = 0, o = 0; i < N * N * N; i++, o += 4) { img.data[o] = lut[i * 3] * 255 + 0.5; img.data[o + 1] = lut[i * 3 + 1] * 255 + 0.5; img.data[o + 2] = lut[i * 3 + 2] * 255 + 0.5; img.data[o + 3] = 255; }
+    x.putImageData(img, 0, 0);
+    return new Promise((r) => c.toBlob(r, "image/png"));
+  }
+
+  /* ---------- events ---------- */
+  for (const [zone, input, fn] of [["#refDrop", "#refIn", (fs) => pickRef(fs[0])], ["#tgtDrop", "#tgtIn", addTargets]]) {
+    const z = $(zone), inp = $(input);
+    z.addEventListener("click", () => inp.click());
+    z.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+    inp.addEventListener("change", () => { const fs = [...inp.files]; inp.value = ""; if (fs.length) fn(fs); });
+  }
+  $("#refChange").addEventListener("click", () => $("#refIn").click());
+  // drag and drop: onto step 1 sets the look, anywhere else adds photos
+  let depth = 0;
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  addEventListener("dragenter", (e) => { if (hasFiles(e)) { depth++; document.body.classList.add("dragging"); $("#tgtDrop").classList.add("over"); } });
+  addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; document.querySelectorAll(".drop.over").forEach((d) => d.classList.remove("over")); } });
+  addEventListener("dragover", (e) => {
+    e.preventDefault();
+    const onRef = !!e.target.closest?.("#refDrop, #refCard");
+    $("#refDrop").classList.toggle("over", onRef); $("#tgtDrop").classList.toggle("over", !onRef);
+  });
+  addEventListener("drop", (e) => {
+    e.preventDefault(); depth = 0; document.querySelectorAll(".drop.over").forEach((d) => d.classList.remove("over"));
+    const fs = [...(e.dataTransfer?.files || [])]; if (!fs.length) return;
+    if (e.target.closest?.("#refDrop, #refCard")) pickRef(fs[0]); else addTargets(fs);
+  });
+  // paste: a screenshot becomes the look
+  addEventListener("paste", (e) => {
+    if (e.target.closest?.("input, textarea")) return;
+    const fs = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type));
+    if (fs.length) { e.preventDefault(); pickRef(new File([fs[0]], fs[0].name || "pasted picture.png", { type: fs[0].type })); }
+  });
+  $("#sampleBtn").addEventListener("click", async () => {
+    const mk = (v, name) => Object.assign(new Blob(), { canvas: scene(1400, 933, v), v, name });
+    if (!ST.ref) { const c = sampleRef(); setRef(c); }
+    if (!ST.targets.length) await addTargets([mk(0, "sample-meadow.jpg"), mk(2, "sample-field.jpg")]);
+    $("#pname").value = ST.lookId ? $("#pname").value : "Faded summer"; outs();
+  });
+  $("#strip").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ST.sel = +b.dataset.i; layout(); schedule(); });
+  $("#remove").addEventListener("click", () => { ST.targets.splice(ST.sel, 1); ST.sel = Math.max(0, Math.min(ST.sel, ST.targets.length - 1)); $("#cb").dataset.id = ""; refit(); layout(); schedule(); });
+  $("#clear").addEventListener("click", () => { ST.targets = []; ST.sel = 0; $("#cb").dataset.id = ""; refit(); layout(); });
+  $("#split").addEventListener("input", (e) => $("#view").style.setProperty("--x", e.target.value + "%"));
+  function outs() {
+    for (const [id, k] of SLIDERS) { ST.f[k] = +$("#" + id).value / 100; $("#" + id + "o").value = $("#" + id).value + "%"; }
+    $("#cropTo").value = $("#cropT").value + "%"; $("#cropBo").value = $("#cropB").value + "%"; $("#jqo").value = $("#jq").value;
+    try { localStorage.setItem("look-copier-settings", JSON.stringify({ f: ST.f, mode: mode(), name: $("#pname").value, jq: $("#jq").value })); } catch (e) { /* private mode */ }
+  }
+  document.querySelectorAll("#work input[type=range], #mode").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
+    outs();
+    if (el.id.startsWith("crop")) { if (ST.ref && ST.ref.canvas) readLook(); } else if (el.id !== "jq") schedule();
+  }));
+  $("#pname").addEventListener("input", outs);
+  $("#reset").addEventListener("click", () => { for (const [id] of SLIDERS) $("#" + id).value = 100; outs(); schedule(); });
+  $("#saveOne").addEventListener("click", () => guard(async () => {
+    const t = ST.targets[ST.sel];
+    const b = await renderFull(t, (p) => status("Working… " + Math.round(p * 100) + "%"));
+    status(""); await saveFile(outName(t), b, true);
+  }));
+  $("#saveAll").addEventListener("click", () => guard(async () => {
+    const files = []; let i = 0;
+    for (const t of ST.targets) { i++; files.push({ name: outName(t), data: await renderFull(t, (p) => status("Photo " + i + " of " + ST.targets.length + "… " + Math.round(p * 100) + "%")) }); }
+    status("Packing the zip…");
+    await saveFile("look-copier-photos.zip", await makeZip(files));
+  }));
+  $("#xXmp").addEventListener("click", () => guard(() => saveFile(slug() + ".xmp", new Blob([makeXMP()], { type: MIME.xmp }))));
+  $("#xCube").addEventListener("click", () => guard(() => saveFile(slug() + ".cube", new Blob([makeCube()], { type: MIME.cube }))));
+  $("#xHald").addEventListener("click", () => guard(async () => saveFile(slug() + "-hald.png", await makeHald())));
+  $("#xAll").addEventListener("click", () => guard(async () => {
+    const z = await makeZip([{ name: slug() + ".xmp", data: makeXMP() }, { name: slug() + ".cube", data: makeCube() }, { name: slug() + "-hald.png", data: await makeHald() },
+      { name: "README.txt", data: "Made with the photo look copier.\n\n.xmp      Lightroom / Camera Raw preset (close match, editable sliders)\n.cube     3D LUT for Photoshop, Affinity, Premiere, DaVinci Resolve, Final Cut and more (exact)\n-hald.png HaldCLUT for RawTherapee, G'MIC, darktable and similar (exact)\n" }]);
+    await saveFile(slug() + "-presets.zip", z);
+  }));
+
+  /* ---------- start ---------- */
+  try {
+    const s = JSON.parse(localStorage.getItem("look-copier-settings") || "null");
+    if (s) { for (const [id, k] of SLIDERS) if (s.f && s.f[k] != null) $("#" + id).value = Math.round(s.f[k] * 100); if (s.mode) $("#mode").value = s.mode; if (s.name) $("#pname").value = s.name; if (s.jq) $("#jq").value = s.jq; }
+  } catch (e) { /* nothing saved */ }
+  if (window.Kit) { Kit.pills($("#mode")); Kit.moreOptions($("#moreOpts")); }
+  outs(); drawLooks(); layout();
+  window.__look = { ST, stats, lookFromStats, genericModel, matchModel, buildLUT, applyLUT, makeXMP, makeCube, makeZip, scene };
+})();
+</script>
+</body>
+</html>

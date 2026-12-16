@@ -20,9 +20,7 @@
 <title>PDF Editor · My Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 </head>
 <body>
 <style>/* Layout: a drafting table. Tool rail across the top, page strip on the left (bottom on phones), white sheets on a black desk.
@@ -42,9 +40,9 @@
     --danger: #ff8574;
     --scrim: rgb(0 0 0 / .72);
     --sheet-shadow: 0 1px 2px rgb(0 0 0 / .6), 0 12px 34px rgb(0 0 0 / .55);
-    --ui: "General Sans", "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --display: "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --display: "Anton", "Oswald", Impact, "Arial Narrow", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     color-scheme: dark;
   }
   :root[data-theme="light"] {
@@ -86,7 +84,7 @@
   .brand:hover svg.mark { transform: rotate(-8deg) scale(1.06); }
   .empty-sample { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 8px; border-radius: 6px; text-decoration: underline; text-underline-offset: 3px; }
   .empty-sample:hover { color: var(--ink); }
-  .brand b { font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .brand b { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .doc-name { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .doc-name .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 1px; }
   .top-actions { display: flex; gap: 8px; flex: none; }

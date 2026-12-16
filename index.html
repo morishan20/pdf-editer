@@ -12,9 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="assets/kit.css">
 <script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 
@@ -23,7 +21,7 @@
   /* Hero: words on the left, a collage of the tools at work on the right */
   .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 24px 40px; padding-top: 10px; }
   .hero-text { display: grid; gap: 12px; }
-  .hero h1 { font-size: clamp(52px, 8.4vw, 98px); line-height: .86; max-width: 14ch; }
+  .hero h1 { font-size: clamp(42px, 6.4vw, 78px); line-height: 1.02; max-width: 15ch; letter-spacing: .01em; }
   .hero .lede { font-size: 16px; max-width: 52ch; }
   .promises { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
   .promises span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
@@ -74,7 +72,7 @@
   .tool .ic { grid-area: ic; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); transition: background-color .2s, color .2s, transform .25s var(--ease); }
   .tool:hover .ic { background: var(--accent-fill); color: var(--accent-ink); transform: rotate(-6deg); }
   .tool .ic svg.i { width: 24px; height: 24px; }
-  .tool h2 { grid-area: h; margin: 6px 0 0; font-family: var(--display); font-size: 32px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+  .tool h2 { grid-area: h; margin: 6px 0 0; font-family: var(--display); font-size: 27px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
   .tool .long { grid-area: p; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
   .tool .short { display: none; }
   .tool ul { grid-area: tags; margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -84,7 +82,7 @@
   .tool:hover .go svg.i { transform: translateX(5px); }
   .tool .go::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
   .tool.feature { grid-column: span 6; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "ic art" "h art" "p art" "tags art" "go art"; column-gap: 32px; padding: 26px; }
-  .tool.feature h2 { font-size: 44px; }
+  .tool.feature h2 { font-size: 38px; }
   .tool.feature .long { font-size: 14.5px; max-width: 46ch; }
   /* three pages fanned out: signed, highlighted, and one being added */
   .fan { grid-area: art; position: relative; min-height: 210px; }
@@ -110,7 +108,7 @@
   .faq details[open] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   .faq summary { font-size: 14.5px !important; padding: 16px 0 !important; }
   .faq p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 70ch; }
-  h2.sec { margin: 14px 0 0; font-family: var(--display); font-size: 44px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+  h2.sec { margin: 14px 0 0; font-family: var(--display); font-size: 38px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
 
   @media (max-width: 900px) {
     .hero { grid-template-columns: minmax(0, 1fr); }
@@ -125,11 +123,11 @@
     .tools { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .tool, .tool.wide, .tool.feature, .tool:last-child { grid-column: auto; grid-template-columns: 44px minmax(0, 1fr) 18px; grid-template-rows: auto auto; grid-template-areas: "ic h go" "ic s go"; column-gap: 14px; row-gap: 3px; align-items: center; padding: 14px 16px; }
     .tool .ic { width: 44px; height: 44px; border-radius: 11px; }
-    .tool h2, .tool.feature h2 { font-size: 24px; margin: 0; }
+    .tool h2, .tool.feature h2 { font-size: 21px; margin: 0; }
     .tool .long, .tool ul, .fan, .tool .go span { display: none; }
     .tool .short { display: block; grid-area: s; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
     .tool .go { margin: 0; justify-self: end; }
-    h2.sec { font-size: 36px; }
+    h2.sec { font-size: 32px; }
   }
 </style>
 </head>

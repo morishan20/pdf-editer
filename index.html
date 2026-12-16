@@ -69,9 +69,7 @@
     transition: border-color .2s, box-shadow .25s, transform .25s var(--ease); }
   .tool.wide { grid-column: span 3; }
   .tool:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-3px); }
-  .tool .ic { grid-area: ic; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); transition: background-color .2s, color .2s, transform .25s var(--ease); }
-  .tool:hover .ic { background: var(--accent-fill); color: var(--accent-ink); transform: rotate(-6deg); }
-  .tool .ic svg.i { width: 24px; height: 24px; }
+  .tool .ic { grid-area: ic; --s: 54px; margin: 2px 0 4px 2px; }
   .tool h2 { grid-area: h; margin: 6px 0 0; font-family: var(--display); font-size: 27px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
   .tool .long { grid-area: p; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
   .tool .short { display: none; }
@@ -122,7 +120,7 @@
     .promises span { font-size: 12px; padding: 4px 9px; }
     .tools { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .tool, .tool.wide, .tool.feature, .tool:last-child { grid-column: auto; grid-template-columns: 44px minmax(0, 1fr) 18px; grid-template-rows: auto auto; grid-template-areas: "ic h go" "ic s go"; column-gap: 14px; row-gap: 3px; align-items: center; padding: 14px 16px; }
-    .tool .ic { width: 44px; height: 44px; border-radius: 11px; }
+    .tool .ic { --s: 44px; margin: 0; }
     .tool h2, .tool.feature h2 { font-size: 21px; margin: 0; }
     .tool .long, .tool ul, .fan, .tool .go span { display: none; }
     .tool .short { display: block; grid-area: s; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
@@ -164,7 +162,7 @@
 
   <section class="tools" aria-label="Tools">
     <a class="tool feature" href="pdf.html" data-rise="0">
-      <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 17l1-3 5-5 2 2-5 5z"/></svg></span>
+      <span class="ic glass-ic"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 17l1-3 5-5 2 2-5 5z"/></svg></span>
       <h2>PDF editor</h2>
       <p class="long">Type, sign, draw, highlight, white-out and edit the text already in a PDF. Rearrange, merge and split pages, compress, read scans with OCR, and turn Word files into PDFs.</p>
       <p class="short">Edit, sign, merge and split PDFs</p>
@@ -172,7 +170,7 @@
       <span class="go"><span>Open PDF editor</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="fan" aria-hidden="true"><span><i></i><i></i><i></i><i class="hl"></i><i></i><svg viewBox="0 0 100 26"><path d="M3 20c8-14 14-18 17-10s-5 13 2 9 11-16 16-10-3 12 3 9 8-8 13-6 6 5 11 1 11-6 32-4"/></svg></span><span><i></i><i></i><i class="hl"></i><i></i><i></i><i></i><i></i></span><span class="plus">+</span></span>
     </a>
     <a class="tool" href="video.html" data-rise="1">
-      <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span>
+      <span class="ic glass-ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span>
       <h2>Video converter</h2>
       <p class="long">MKV to MP4 in seconds, plus WebM, MOV, AVI and GIF. Make videos smaller, cut a part, or save just the sound.</p>
       <p class="short">MKV to MP4, GIF, smaller videos</p>
@@ -180,7 +178,7 @@
       <span class="go"><span>Open video converter</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
     <a class="tool" href="audio-editor.html" data-rise="2">
-      <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg></span>
+      <span class="ic glass-ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg></span>
       <h2>Audio editor</h2>
       <p class="long">See the waveform, then trim, cut, split into parts, join with crossfades, record, and layer music under a voice.</p>
       <p class="short">Trim, split, join and layer audio</p>
@@ -188,7 +186,7 @@
       <span class="go"><span>Open audio editor</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
     <a class="tool" href="audio-converter.html" data-rise="3">
-      <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
+      <span class="ic glass-ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
       <h2>Audio converter</h2>
       <p class="long">Open almost any audio and save it in 14 formats, many files at once, or join them into one. Takes the sound out of videos too.</p>
       <p class="short">14 formats, many at once, join files</p>
@@ -196,7 +194,7 @@
       <span class="go"><span>Open audio converter</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
     <a class="tool wide" href="image.html" data-rise="4">
-      <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>
+      <span class="ic glass-ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>
       <h2>Image converter</h2>
       <p class="long">Turn iPhone HEIC photos into JPG, convert to PNG, WebP or AVIF, resize, and shrink files to a size limit.</p>
       <p class="short">HEIC to JPG, resize, shrink</p>
@@ -204,7 +202,7 @@
       <span class="go"><span>Open image converter</span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
     <a class="tool wide" href="pdf-to-word.html" data-rise="5">
-      <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12l1.5 5 1.5-4 1.5 4 1.5-5"/></svg></span>
+      <span class="ic glass-ic"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12l1.5 5 1.5-4 1.5 4 1.5-5"/></svg></span>
       <h2>PDF to Word</h2>
       <p class="long">Turn PDFs into Word documents you can edit, with headings, bold text and pictures kept. Several at once.</p>
       <p class="short">Turn PDFs into Word you can edit</p>

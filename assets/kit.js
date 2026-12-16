@@ -432,6 +432,22 @@
     });
   }
 
+  /* Glass icons lean toward the mouse while it is over their card or drop zone */
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const host of document.querySelectorAll("a.tool, .drop")) {
+      const ic = host.querySelector(".glass-ic");
+      if (!ic) continue;
+      host.addEventListener("pointermove", (e) => {
+        const r = ic.getBoundingClientRect();
+        const dx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / 160));
+        const dy = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / 160));
+        ic.style.setProperty("--ry", (dx * 22).toFixed(1) + "deg");
+        ic.style.setProperty("--rx", (-dy * 18).toFixed(1) + "deg");
+      });
+      host.addEventListener("pointerleave", () => { ic.style.removeProperty("--rx"); ic.style.removeProperty("--ry"); });
+    }
+  }
+
   /* Cards and panels ease in when the page opens */
   document.querySelectorAll("[data-rise]").forEach((el, i) => { el.classList.add("rise"); el.style.setProperty("--i", el.dataset.rise || i); });
 

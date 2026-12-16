@@ -19,7 +19,7 @@
 <script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 
 <style>
-  .empty-art { display: grid; gap: 12px; justify-items: center; padding: 18px 0 6px; color: var(--muted); font-size: 12.5px; }
+  .empty-art { display: grid; gap: 12px; justify-items: center; padding: 18px 0 6px; color: var(--muted); font-size: 12.5px; text-align: center; text-wrap: balance; }
   .empty-art svg { width: 100%; height: 90px; fill: color-mix(in srgb, var(--ink) 9%, transparent); }
   .empty-art svg rect { animation: k-breathe 3.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
   .empty-art svg rect:nth-child(3n) { animation-delay: -1.2s; }
@@ -74,7 +74,7 @@
   .tracks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .tracks-bar small, .ex-note { color: var(--muted); font-size: 12px; }
   .parts-info { font-size: 12.5px; color: var(--muted); margin-left: 4px; }
-  .rec-row { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .rec-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; color: var(--muted); font-size: 13px; }
   .btn.rec svg.i { color: var(--danger); }
   .btn.rec.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-ink); }
   .btn.rec.on svg.i { color: var(--accent-ink); animation: blink 1s steps(2) infinite; }

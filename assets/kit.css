@@ -217,6 +217,10 @@ details[open].more::details-content, details[open].fold::details-content { block
   .item .acts { justify-content: flex-start; }
   .fields { grid-template-columns: minmax(0, 1fr); }
 }
+/* Touch screens: iPhones zoom the whole page in when a field's text is under 16px, so fields use 16px there */
+@media (pointer: coarse) {
+  select, textarea, input[type="text"], input[type="number"], input[type="password"], input[type="search"], input[type="email"] { font-size: 16px !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

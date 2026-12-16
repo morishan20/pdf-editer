@@ -802,11 +802,16 @@
     $("#exSel").disabled = !hasSel;
     if (!hasSel) $("#exSel").checked = false;
   }
-  function applyTimeFields() {
+  function applyTimeFields(e) {
     const a = parseTime($("#selA").value), b = parseTime($("#selB").value);
     if (Number.isNaN(a) || Number.isNaN(b)) { toast("Write times like 1:05.50 or 65.5.", true); syncTimes(); return; }
     if (a == null && b == null) { sel = null; draw(); return; }
-    const sa = clampS((a ?? 0) * A.rate), sb = clampS((b ?? A.len / A.rate) * A.rate);
+    let sa = clampS((a ?? 0) * A.rate), sb = clampS((b ?? A.len / A.rate) * A.rate);
+    // Typing a start past the end (or an end before the start) moves the other edge along, keeping the length
+    if (sb <= sa && sel && e && e.target) {
+      const len = Math.max(1, sel.b - sel.a);
+      if (e.target.id === "selA") sb = clampS(sa + len); else sa = clampS(sb - len);
+    }
     if (sb <= sa) { toast("The end must be after the start.", true); syncTimes(); return; }
     sel = { a: sa, b: sb };
     cursor = sa;

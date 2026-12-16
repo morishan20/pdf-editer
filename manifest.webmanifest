@@ -18,6 +18,6 @@
     { "name": "Video converter", "url": "video.html" },
     { "name": "Audio editor", "url": "audio-editor.html" },
     { "name": "Image converter", "url": "image.html" },
-    { "name": "Word to PDF", "url": "word.html" }
+    { "name": "PDF to Word", "url": "pdf-to-word.html" }
   ]
 }

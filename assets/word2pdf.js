@@ -1,7 +1,7 @@
 /* Word (.docx) to PDF, entirely in the browser.
    docx-preview lays the document out as pages, html2canvas turns each page into a picture, and pdf-lib
    writes the PDF with an invisible text layer on top, so the text can still be selected and searched.
-   Used by word.html and the PDF editor. */
+   Used by the PDF editor. */
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const root = new URL("../", here).href;

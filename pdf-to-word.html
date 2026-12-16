@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF to Word · My Tools</title>
+<meta name="description" content="Turn PDF files into editable Word documents (.docx) in your browser, with headings, bold text and pictures. Files never leave your device.">
+<meta name="author" content="morishan">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/kit.css">
+<script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .doc { display: grid; grid-template-rows: auto auto; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; min-width: 0; }
+  .doc .pic { aspect-ratio: 1 / 1.3; display: grid; place-items: center; overflow: hidden; background: var(--wave-bg); }
+  .doc .pic img { max-width: 100%; max-height: 100%; display: block; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+  .doc .pic .ph { color: var(--muted); font-size: 13px; padding: 12px; text-align: center; }
+  .doc .body { display: grid; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
+  .doc .name { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc .meta { color: var(--muted); font: 12px/1.4 var(--mono); overflow-wrap: anywhere; }
+  .doc .meta.ok { color: var(--ok); }
+  .doc .meta.bad { color: var(--danger); }
+  .doc .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .doc .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .doc .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .doc .acts .btn { flex: 1; }
+  .doc .unlock { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 4px; min-width: 0; }
+  .doc .unlock input { width: 100%; min-width: 0; height: 34px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: inherit; padding: 0 10px; font: inherit; font-size: 14px; }
+  .doc .unlock input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .choice { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+  .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .choice input { margin: 3px 0 0; grid-row: span 2; accent-color: var(--accent); }
+  .choice b { font-size: 14px; }
+  .choice small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="./" aria-label="All tools"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>My Tools</span></a>
+  <span class="crumb">PDF to Word</span>
+</header>
+
+<main>
+  <div>
+    <h1>PDF to Word</h1>
+    <p class="lede">Turn PDF files into Word documents (.docx) you can edit. Nothing is uploaded.</p>
+  </div>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose PDF files">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12l1.5 5 1.5-4 1.5 4 1.5-5"/></svg>
+    <strong>Choose PDF files or drop them here</strong>
+    <p>Any PDF: reports, letters, forms, scans. You can add several at once.</p>
+  </div>
+  <input type="file" id="file" accept=".pdf,application/pdf" multiple hidden>
+
+  <section class="card" aria-labelledby="setH">
+    <h2 id="setH">Settings</h2>
+    <div class="choices" role="radiogroup" aria-label="Kind of Word file">
+      <label class="choice"><input type="radio" name="mode" value="edit" checked><b>Editable text</b><small>Paragraphs, headings, bold and italic text, fonts and pictures you can edit in Word. Pages without text, like scans, come in as pictures.</small></label>
+      <label class="choice"><input type="radio" name="mode" value="exact"><b>Exact look</b><small>Each page placed in Word as a picture. Looks identical to the PDF, but the text can't be edited.</small></label>
+    </div>
+  </section>
+
+  <div class="row-actions" id="queueBar" hidden>
+    <button class="btn primary" id="go" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Convert all</button>
+    <span class="grow"></span>
+    <button class="btn" id="zip" type="button" hidden>Download all (.zip)</button>
+    <button class="btn" id="clear" type="button">Clear</button>
+  </div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+
+  <p class="note">Editable text keeps the words, headings and pictures; complex layouts such as columns and tables become simple paragraphs. To read the words in a scan, open it in the <a href="pdf.html">PDF editor</a> and use Read scanned text (OCR) first. Need it the other way round? The <a href="pdf.html">PDF editor</a> opens Word files and saves them as PDF.</p>
+</main>
+
+<footer class="foot"><span>Files stay on your device.</span><span>Made by <b>morishan</b></span></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/kit.js"></script>
+<script src="assets/pdf2word.js"></script>
+<script>
+(() => {
+  const { $, toast, fmtBytes, stem, deliver, zipAll, dropzone } = Kit;
+  const items = [];
+  let busy = false;
+  const mode = () => (document.querySelector('input[name="mode"]:checked') || {}).value || "edit";
+
+  dropzone($("#drop"), $("#file"), (files) => {
+    let added = 0, word = 0;
+    for (const f of files) {
+      if (/\.(docx?|odt|rtf)$/i.test(f.name)) { word++; continue; }
+      if (!PdfToWord.isPdfFile(f)) continue;
+      addItem(f); added++;
+    }
+    if (word && !added) toast("That's already a Word file. To turn it into a PDF, open it in the PDF editor.", true);
+    else if (!added) toast("Those files aren't PDFs.", true);
+  });
+  // Changing the kind of Word file lets finished ones be converted again
+  document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", syncBar));
+
+  function addItem(file) {
+    const el = document.createElement("div");
+    el.className = "doc";
+    el.innerHTML = `<div class="pic"><span class="ph">Not converted yet</span></div><div class="body"><div class="name"></div><div class="meta state"></div><div class="bar"><i></i></div>
+      <form class="unlock" hidden><input type="password" autocomplete="off" placeholder="Password" aria-label="Password for this PDF"><button class="btn small" type="submit">Unlock</button></form>
+      <div class="acts"><button class="btn small" data-act="dl" type="button" hidden>Download Word</button><button class="btn small" data-act="rm" type="button">Remove</button></div></div>`;
+    el.querySelector(".name").textContent = file.name;
+    const it = { file, el, out: null, outMode: "", password: "" };
+    setState(it, fmtBytes(file.size) + " · ready");
+    el.querySelector('[data-act="rm"]').onclick = () => {
+      if (it.busy) return toast("Wait until this one is done.");
+      items.splice(items.indexOf(it), 1);
+      el.remove();
+      syncBar();
+    };
+    el.querySelector('[data-act="dl"]').onclick = () => it.out && deliver(it.out.name, it.out.blob);
+    el.querySelector(".unlock").onsubmit = async (e) => {
+      e.preventDefault();
+      if (busy || it.busy) return;
+      it.password = el.querySelector(".unlock input").value;
+      if (!it.password) return toast("Type the PDF's password first.");
+      busy = true; syncBar();
+      await convert(it);
+      busy = false; syncBar();
+    };
+    items.push(it);
+    $("#grid").append(el);
+    syncBar();
+  }
+  function setState(it, text, cls) {
+    const s = it.el.querySelector(".state");
+    s.textContent = text;
+    s.className = "meta state" + (cls ? " " + cls : "");
+  }
+  const setBar = (it, p) => (it.el.querySelector(".bar > i").style.width = Math.round(p * 100) + "%");
+  const pending = () => items.filter((i) => !i.out || i.outMode !== mode());
+  function syncBar() {
+    $("#queueBar").hidden = !items.length;
+    $("#go").disabled = busy || !pending().length;
+    $("#clear").disabled = busy;
+    $("#zip").hidden = items.filter((i) => i.out).length < 2 || busy;
+  }
+  $("#clear").onclick = () => { items.length = 0; $("#grid").innerHTML = ""; syncBar(); };
+  $("#zip").onclick = () => zipAll(items.filter((i) => i.out).map((i) => i.out), "pdf-to-word.zip");
+  $("#go").onclick = async () => {
+    busy = true; syncBar();
+    for (const it of pending()) {
+      if (!items.includes(it)) continue;
+      await convert(it);
+    }
+    busy = false; syncBar();
+  };
+
+  async function convert(it) {
+    const m = mode();
+    it.busy = true;
+    setBar(it, 0);
+    setState(it, "Starting…");
+    const lock = it.el.querySelector(".unlock");
+    try {
+      const r = await PdfToWord.convert(it.file, { mode: m, password: it.password, onProgress: (i, n, label) => { setBar(it, n ? i / n : 0); setState(it, label); } });
+      const name = stem(it.file.name) + ".docx";
+      it.out = { name, blob: new Blob([r.bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) };
+      it.outMode = m;
+      lock.hidden = true;
+      setBar(it, 1);
+      const pics = m === "edit" && r.pictured ? ` · ${r.pictured === r.pages ? "no readable text, pages kept as pictures" : r.pictured + " page" + (r.pictured === 1 ? "" : "s") + " without readable text kept as pictures"}` : "";
+      setState(it, `${r.pages} page${r.pages === 1 ? "" : "s"} · ${fmtBytes(it.out.blob.size)} · ${name}${pics}`, "ok");
+      it.el.querySelector('[data-act="dl"]').hidden = false;
+      if (r.preview) { const img = new Image(); img.alt = "First page of " + it.file.name; img.src = r.preview; it.el.querySelector(".pic").replaceChildren(img); }
+    } catch (e) {
+      console.warn(e);
+      setBar(it, 0);
+      it.out = null;
+      it.el.querySelector('[data-act="dl"]').hidden = true;
+      setState(it, e.message || "Couldn't convert this PDF.", "bad");
+      if (e.locked) {
+        lock.hidden = false;
+        const ph = it.el.querySelector(".pic .ph");
+        if (ph) ph.textContent = "Locked with a password";
+        const inp = lock.querySelector("input"); inp.value = ""; inp.focus();
+      }
+    }
+    it.busy = false;
+    syncBar();
+  }
+})();
+</script>
+</body>
+</html>

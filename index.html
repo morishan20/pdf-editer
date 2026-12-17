@@ -104,6 +104,9 @@
   .desktop .dl-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   .desktop .btn { min-height: 42px; padding: 0 20px; font-size: 14px; }
   .desktop .btn svg { width: 18px; height: 18px; fill: currentColor; }
+  .desktop.flash { animation: dl-flash 1.4s ease-out; }
+  @keyframes dl-flash { 0%, 30% { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), var(--card-shadow); } 100% { border-color: var(--line); } }
+  @media (prefers-reduced-motion: reduce) { .desktop.flash { animation: none; } }
   .desktop .other { font-size: 12.5px; color: var(--muted); }
   .desktop .other a { color: inherit; }
   @media (max-width: 720px) { .desktop { grid-template-columns: 1fr; padding: 22px 20px; } .desktop .dl, .desktop .dl-row { align-items: flex-start; justify-content: flex-start; } }
@@ -282,6 +285,25 @@
 <script>
 (() => {
   const box = document.getElementById("installBox"), btn = document.getElementById("installBtn"), top = document.getElementById("installTop");
+  const ua = navigator.userAgent;
+  const phone = /iphone|ipad|ipod|android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (window.myToolsDesktop) return; // already in the desktop app: nothing to install
+
+  // Computers get the desktop app instead of installing the website; the top button jumps to its downloads
+  if (!phone) {
+    const dl = document.getElementById("desktopBox");
+    top.textContent = "Desktop app";
+    top.hidden = false;
+    top.onclick = () => {
+      dl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      dl.classList.remove("flash"); void dl.offsetWidth; dl.classList.add("flash");
+      const first = dl.querySelector(".dl-row .btn");
+      if (first) first.focus({ preventScroll: true });
+    };
+    return;
+  }
+
+  // Phones and tablets: install the website to the home screen
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   let deferred = null;
   window.addEventListener("beforeinstallprompt", (e) => {
@@ -300,7 +322,8 @@
   top.onclick = install;
   window.addEventListener("appinstalled", () => { box.hidden = true; top.hidden = true; });
   // iPhone and iPad have no install prompt; explain the Share menu instead
-  if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent) && /^https:$/.test(location.protocol)) {
+  const ios = /iphone|ipad|ipod/i.test(ua) || /Macintosh/.test(ua); // phone is already true here, so a "Macintosh" is an iPad
+  if (!standalone && ios && /^https:$/.test(location.protocol)) {
     box.hidden = false;
     document.getElementById("installText").textContent = "On iPhone or iPad: tap the Share button, then “Add to Home Screen”.";
   }

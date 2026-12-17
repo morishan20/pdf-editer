@@ -37,7 +37,7 @@ The video and audio engine (about 31 MB, stored as `vendor/ffmpeg/ffmpeg-core.wa
 
 Build it yourself: `cd desktop && npm ci && npm start` (or `npm run dist:mac` / `npm run dist:win` for installers in `desktop/dist/`). `npm run site` copies the website into `desktop/site/` first, so always edit the website files, never `desktop/site/`.
 
-GitHub Actions (`.github/workflows/desktop.yml`) builds the Mac (`.dmg`, Apple Silicon and Intel) and Windows (`.exe` installer) apps on every push to `main`; download them from the run's Artifacts. To publish a version on the Releases page, push a tag such as `desktop-v1.0.0`.
+GitHub Actions (`.github/workflows/desktop.yml`) builds the Mac (`.dmg`, Apple Silicon and Intel) and Windows (`.exe` installer) apps on every push to `main`; download them from the run's Artifacts. To publish a version on the Releases page, create a release with a new tag such as `desktop-v1.0.0` (the workflow attaches the files). The "Get the desktop app" buttons on `index.html` always point at the newest release's files, which keep the same names (`My-Tools-mac-arm64.dmg`, `My-Tools-mac-x64.dmg`, `My-Tools-win-x64.exe`) from version to version, so the repository must be public for visitors to download them.
 
 The apps are not signed with paid Apple or Microsoft certificates, so the first launch shows a warning: on Mac, open it once, then click "Open Anyway" in System Settings > Privacy & Security; on Windows, click "More info" then "Run anyway". Adding an Apple Developer ID ($99 a year) and a Windows code-signing certificate as repository secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`) removes the warnings.
 

@@ -38,7 +38,7 @@
       "package.json"
     ],
     "icon": "site/icons/icon-512.png",
-    "artifactName": "My-Tools-${version}-${os}-${arch}.${ext}",
+    "artifactName": "My-Tools-${os}-${arch}.${ext}",
     "mac": {
       "category": "public.app-category.productivity",
       "target": [

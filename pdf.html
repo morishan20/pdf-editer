@@ -18,9 +18,8 @@
 .hub-back{font-size:13px;font-weight:500}
 @media (max-width:720px){.hub-back,.brand b{display:none}}</style>
 <title>PDF Editor · My Tools</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="preload" href="vendor/fonts/ui/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/fonts/ui/fonts.css">
 </head>
 <body>
 <style>/* Layout: a drafting table. Tool rail across the top, page strip on the left (bottom on phones), white sheets on a black desk.
@@ -2940,7 +2939,7 @@
       }
     }
     // In the desktop app a Save window opens; only count it as saved once the file is written
-    const desk = window.myToolsDesktop && window.myToolsDesktop.waitForDownload ? window.myToolsDesktop.waitForDownload() : null;
+    const desk = window.myToolsDesktop && window.myToolsDesktop.waitForDownload ? window.myToolsDesktop.waitForDownload(filename) : null;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = filename;

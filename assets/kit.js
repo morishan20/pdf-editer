@@ -85,8 +85,11 @@
     select.innerHTML = Object.entries(AUDIO_OUT).map(([k, f]) => `<option value="${k}"${k === selected ? " selected" : ""}>${f.label}</option>`).join("");
   }
 
+  /* Resolves true once the file is saved. In the desktop app a Save window opens,
+     so that waits for the person to pick a place (false if they cancel). */
   function deliver(filename, data) {
     const blob = data instanceof Blob ? data : new Blob([data], { type: MIME[ext(filename)] || "application/octet-stream" });
+    const desk = window.myToolsDesktop && window.myToolsDesktop.waitForDownload ? window.myToolsDesktop.waitForDownload(filename) : null;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = filename;
@@ -94,7 +97,13 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    toast("Downloaded " + filename);
+    if (!desk) { toast("Downloaded " + filename); return Promise.resolve(true); }
+    return desk.then(({ state }) => {
+      if (state === "completed") { toast("Saved " + filename); return true; }
+      if (state === "cancelled") toast("Save cancelled.");
+      else toast("The file couldn't be saved. Try again, or pick another folder.", true);
+      return false;
+    });
   }
 
   const scripts = {};
@@ -110,7 +119,7 @@
 
   async function zipAll(files, name) {
     try { await loadScript("vendor/jszip.min.js"); }
-    catch (e) { toast("Couldn't prepare the zip. Check your connection, or download the files one by one.", true); return; }
+    catch (e) { toast("Couldn't prepare the zip. Check your connection, or download the files one by one.", true); return false; }
     const zip = new JSZip();
     const used = new Set();
     for (const f of files) {
@@ -119,8 +128,10 @@
       used.add(n);
       zip.file(n, f.blob);
     }
-    try { deliver(name, await zip.generateAsync({ type: "blob" })); }
-    catch (e) { toast("Couldn't make the zip, probably too big for the browser's memory. Download the files one by one.", true); }
+    let blob;
+    try { blob = await zip.generateAsync({ type: "blob" }); }
+    catch (e) { toast("Couldn't make the zip, probably too big for the browser's memory. Download the files one by one.", true); return false; }
+    return deliver(name, blob);
   }
 
   /* After files are added: say so, and bring the file list into view if it's off screen */
@@ -184,30 +195,53 @@
   }
   /* The desktop app turns on SharedArrayBuffer and ships the multi-core engine: about twice as fast
      at H.264/H.265 video. Websites can't use it without special server headers. Audio codecs use one
-     core anyway and the multi-core engine takes longer to start, so audio pages keep the single-core one. */
+     core anyway and the multi-core engine takes longer to start, so audio pages keep the single-core one.
+     The multi-core engine crashes or freezes when encoders start more threads than it can handle, so
+     each output gets at most 4 threads, a job that freezes is stopped, and a failed job is run again
+     on the single-core engine. */
   let useMT = !!(window.myToolsDesktop && window.crossOriginIsolated && /\/video\.html$/.test(location.pathname));
-  async function loadFFmpeg(onLoadProgress) {
-    await loadScript("vendor/ffmpeg/ffmpeg.js");
-    if (useMT) {
-      const mt = new URL("vendor/ffmpeg-mt/", location.href).href;
-      const ff = new FFmpegWASM.FFmpeg();
-      try {
-        await ff.load({ coreURL: mt + "ffmpeg-core.js", wasmURL: mt + "ffmpeg-core.wasm", workerURL: mt + "ffmpeg-core.worker.js" });
-        onLoadProgress && onLoadProgress(1);
-        return ff;
-      } catch (e) {
-        console.warn("Multi-core engine failed to start; using the single-core one", e);
-        useMT = false;
-        try { ff.terminate(); } catch (_) {}
-      }
-    }
-    return null;
+  const MT_THREADS = String(Math.max(1, Math.min(4, navigator.hardwareConcurrency || 4)));
+  const MT_STALL_MS = 60000;
+  let userStopped = false;
+  function guardMT(ff) {
+    let last = Date.now();
+    ff.on("log", () => { last = Date.now(); });
+    const exec = ff.exec.bind(ff);
+    ff.exec = (args, ...rest) => {
+      args = [...args];
+      // "-threads N" just before the output file limits that output's encoder threads
+      const out = String(args[args.length - 1]);
+      if (args.length > 2 && !out.startsWith("-") && args[args.length - 2] !== "-i") args.splice(args.length - 1, 0, "-threads", MT_THREADS);
+      last = Date.now();
+      const watch = setInterval(() => { if (Date.now() - last > MT_STALL_MS) { clearInterval(watch); ff.terminate(); } }, 2000);
+      return exec(args, ...rest).finally(() => clearInterval(watch));
+    };
+    ff.multiCore = true;
+    return ff;
   }
-  function getFFmpeg(onLoadProgress) {
+  async function loadMT(onLoadProgress) {
+    await loadScript("vendor/ffmpeg/ffmpeg.js");
+    const mt = new URL("vendor/ffmpeg-mt/", location.href).href;
+    const ff = new FFmpegWASM.FFmpeg();
+    try {
+      await ff.load({ coreURL: mt + "ffmpeg-core.js", wasmURL: mt + "ffmpeg-core.wasm", workerURL: mt + "ffmpeg-core.worker.js" });
+      onLoadProgress && onLoadProgress(1);
+      return guardMT(ff);
+    } catch (e) {
+      console.warn("Multi-core engine failed to start; using the single-core one", e);
+      useMT = false;
+      try { ff.terminate(); } catch (_) {}
+      return null;
+    }
+  }
+  function getFFmpeg(onLoadProgress, allowMT = true) {
     if (ffP) return ffP;
     ffP = (async () => {
-      const mtFF = await loadFFmpeg(onLoadProgress);
-      if (mtFF) return mtFF;
+      if (useMT && allowMT) {
+        const mtFF = await loadMT(onLoadProgress);
+        if (mtFF) return mtFF;
+      }
+      await loadScript("vendor/ffmpeg/ffmpeg.js");
       const base = new URL("vendor/ffmpeg/", location.href).href;
       if (!coreURLs) {
         // The engine is stored in two halves: hosts such as Cloudflare Pages refuse files over 25 MiB
@@ -223,8 +257,10 @@
     ffP.catch(() => { ffP = null; });
     return ffP;
   }
-  /* Stop whatever ffmpeg is doing. The next job loads a fresh copy (the download is kept). */
-  function stopFFmpeg() {
+  /* Stop whatever ffmpeg is doing. The next job loads a fresh copy (the download is kept).
+     Pages call this for their Stop button; internal=true is the engine tidying up after a job. */
+  function stopFFmpeg(internal) {
+    if (internal !== true) userStopped = true;
     if (!ffP) return;
     const p = ffP;
     ffP = null;
@@ -235,8 +271,17 @@
      gets a fresh copy; restarting takes about a third of a second because the download is kept. */
   function withFFmpeg(job, onLoadProgress) {
     const run = ffBusy.then(async () => {
-      try { return await job(await getFFmpeg(onLoadProgress)); }
-      finally { stopFFmpeg(); }
+      userStopped = false;
+      try {
+        const ff = await getFFmpeg(onLoadProgress);
+        try { return await job(ff); }
+        catch (e) {
+          if (!ff.multiCore || userStopped) throw e;
+          console.warn("Multi-core engine failed on this job; running it again on the single-core one", e);
+          stopFFmpeg(true);
+          return await job(await getFFmpeg(onLoadProgress, false));
+        }
+      } finally { stopFFmpeg(true); }
     });
     ffBusy = run.catch(() => {});
     return run;

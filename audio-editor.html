@@ -10,9 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="preload" href="vendor/fonts/ui/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/fonts/ui/fonts.css">
 <link rel="stylesheet" href="assets/kit.css">
 <script>try{var t=localStorage.getItem("bp-theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 
@@ -371,6 +370,13 @@
   let splits = [];         // split points (samples), sorted
   let tracks = [];         // extra tracks layered over the main audio
   let tracksVer = 0;
+  // Unsaved changes: compare the audio and tracks with how they were when last saved or opened
+  // (undoing back to that point counts as saved again)
+  let savedState = { ch: null, tracks: "" };
+  const tracksKey = () => JSON.stringify(tracks.map((t) => [t.id, t.start, t.db, t.loop, t.mute]));
+  const stateNow = () => ({ ch: A.ch, tracks: tracksKey() });
+  const markSaved = (st = stateNow()) => { savedState = st; };
+  const hasUnsaved = () => !!A.len && (A.ch !== savedState.ch || tracksKey() !== savedState.tracks);
   let savingNow = false;
   let peaksCache = null;   // { version, ch: [{min, max}] }
   let bufCache = null;     // { version, buf }
@@ -432,7 +438,7 @@
     });
   }
 
-  async function openFiles(files, mode) {
+  async function openFiles(files, mode, fresh) {
     files = files.filter(isAudioFile);
     if (!files.length) return toast("Those files don't look like audio.", true);
     stopPlay();
@@ -453,6 +459,8 @@
         undo = []; redo = [];
         splits = []; tracks = []; renderTracks();
         setData(joined, null, 0);
+        // An opened file is already on disk; a new recording isn't yet
+        if (fresh) savedState = { ch: null, tracks: "" }; else markSaved();
         $("#drop").hidden = true;
         $("#recRow").hidden = true;
         $("#emptyArt").hidden = true;
@@ -769,7 +777,7 @@
       const d = new Date(), pad = (x) => String(x).padStart(2, "0");
       const ext = /mp4|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
       const name = `Recording ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}-${pad(d.getMinutes())}.${ext}`;
-      openFiles([new File([blob], name, { type: type.split(";")[0] || "audio/webm" })], A.len ? "join" : "replace");
+      openFiles([new File([blob], name, { type: type.split(";")[0] || "audio/webm" })], A.len ? "join" : "replace", true);
     };
     mr.start(250);
     rec = { mr, t0: Date.now(), timer: setInterval(syncRec, 250) };
@@ -1642,10 +1650,13 @@
     const only = $("#exSel").checked && sel;
     const ch = only ? getRange(sel.a, sel.b) : getRange(0, outLen());
     const clips = active().length && peakOfCh(ch) > 1;
+    const st = stateNow();
     return saving($("#exBtn"), "Save audio", async (prog, say) => {
       if (fmt !== "wav") say("Saving…");
       const r = await encodeAudio(ch, fmt, prog, (p) => say("Downloading engine " + Math.round(p * 100) + "%"));
-      deliver(A.name + (only ? " (part)" : "") + "." + r.ext, new Blob([r.data], { type: MIME[r.ext] || "application/octet-stream" }));
+      const ok = await deliver(A.name + (only ? " (part)" : "") + "." + r.ext, new Blob([r.data], { type: MIME[r.ext] || "application/octet-stream" }));
+      // Saving just the selection leaves the rest unsaved
+      if (ok && !only && !r.cut) markSaved(st);
       if (r.cut) toast("Saved the first 40 seconds: the most an iPhone ringtone can be.");
       if (clips) setTimeout(() => toast("Some parts of the mix are too loud and may crackle. Lower a track's volume, or Mix down and Normalize.", true), 2700);
     });
@@ -1657,6 +1668,7 @@
     // Every part is taken now, so edits made while saving don't change what gets saved
     const parts = bounds.slice(1).map((b, i) => getRange(bounds[i], b));
     const name = A.name;
+    const st = stateNow();
     return saving($("#partsBtn"), "Save parts", async (prog, say) => {
       const files = [];
       let cut = 0;
@@ -1667,12 +1679,12 @@
         files.push({ name: `${name} - part ${String(i + 1).padStart(2, "0")}.${r.ext}`, blob: new Blob([r.data], { type: MIME[r.ext] || "application/octet-stream" }) });
       }
       say("Making the zip…");
-      await zipAll(files, name + " - " + files.length + " parts.zip");
+      if (await zipAll(files, name + " - " + files.length + " parts.zip") && !cut) markSaved(st);
       if (cut) setTimeout(() => toast(cut + (cut > 1 ? " parts were" : " part was") + " longer than 40 s and cut at 0:40, the most an iPhone ringtone can be."), 2700);
     });
   };
-  // Leaving with unsaved edits
-  window.addEventListener("beforeunload", (e) => { if (undo.length || tracks.length) { e.preventDefault(); e.returnValue = ""; } });
+  // Leaving with unsaved edits, or while recording
+  window.addEventListener("beforeunload", (e) => { if (rec || hasUnsaved()) { e.preventDefault(); e.returnValue = ""; } });
 })();
 </script>
 </body>

@@ -1,0 +1,84 @@
+{
+  "name": "my-tools-desktop",
+  "productName": "My Tools",
+  "version": "1.0.0",
+  "description": "My Tools as a desktop app for Mac and Windows: PDF editor, converters and audio editor, all offline.",
+  "author": "morishan",
+  "license": "GPL-2.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/morishan20/pdf-editer.git"
+  },
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "site": "node scripts/copy-site.js",
+    "start": "npm run site && electron .",
+    "dist:mac": "npm run site && electron-builder --mac --publish never",
+    "dist:win": "npm run site && electron-builder --win --publish never",
+    "dist:linux": "npm run site && electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "@ffmpeg/core-mt": "0.12.6",
+    "electron": "^45.8.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.morishan.mytools",
+    "productName": "My Tools",
+    "copyright": "Made by morishan",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "site/**/*",
+      "package.json"
+    ],
+    "icon": "site/icons/icon-512.png",
+    "artifactName": "My-Tools-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "My Tools"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "My Tools"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    },
+    "publish": null
+  }
+}

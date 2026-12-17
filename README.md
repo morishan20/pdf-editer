@@ -27,8 +27,20 @@ The video and audio engine (about 31 MB, stored as `vendor/ffmpeg/ffmpeg-core.wa
 - `samples/` holds the small files behind the "Try a sample" buttons (a photo, a song, a video and a PDF), all made for this site.
 - When you change a page, bump `CACHE` in `sw.js` so installed copies pick up the new version promptly.
 
-## Turning it into an app later
+## Desktop app (Mac and Windows)
 
-The site is already a Progressive Web App (installable from the browser). For app stores, wrap the same folder with Capacitor (Android and iOS) or Tauri/Electron (desktop).
+`desktop/` wraps the same pages as a desktop app with Electron. Compared with the website it:
+
+- ships every library inside the app, so nothing downloads and it works offline from the first launch;
+- uses the multi-core video engine (`@ffmpeg/core-mt`), about twice as fast at converting to MP4 on a 4-core machine. The app serves its pages with the headers that allow this; the website can't, so it keeps the single-core engine (`assets/kit.js` picks the engine);
+- keeps converting at full speed when the window is in the background, and gives the pages more memory.
+
+Build it yourself: `cd desktop && npm ci && npm start` (or `npm run dist:mac` / `npm run dist:win` for installers in `desktop/dist/`). `npm run site` copies the website into `desktop/site/` first, so always edit the website files, never `desktop/site/`.
+
+GitHub Actions (`.github/workflows/desktop.yml`) builds the Mac (`.dmg`, Apple Silicon and Intel) and Windows (`.exe` installer) apps on every push to `main`; download them from the run's Artifacts. To publish a version on the Releases page, create a release with a new tag such as `desktop-v1.0.0` (the workflow attaches the files). The "Get the desktop app" buttons on `index.html` always point at the newest release's files, which keep the same names (`My-Tools-mac-arm64.dmg`, `My-Tools-mac-x64.dmg`, `My-Tools-win-x64.exe`) from version to version, so the repository must be public for visitors to download them.
+
+The apps are not signed with paid Apple or Microsoft certificates, so the first launch shows a warning: on Mac, open it once, then click "Open Anyway" in System Settings > Privacy & Security; on Windows, click "More info" then "Run anyway". Adding an Apple Developer ID ($99 a year) and a Windows code-signing certificate as repository secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`) removes the warnings.
+
+Phones can still install the website itself as an app from the browser (it is a Progressive Web App); Capacitor could wrap it for the app stores.
 
 Third-party licenses are listed in `vendor/LICENSES.md`.

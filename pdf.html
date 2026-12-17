@@ -2939,6 +2939,8 @@
         return false;
       }
     }
+    // In the desktop app a Save window opens; only count it as saved once the file is written
+    const desk = window.myToolsDesktop && window.myToolsDesktop.waitForDownload ? window.myToolsDesktop.waitForDownload() : null;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = filename;
@@ -2946,6 +2948,13 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (desk) {
+      const { state } = await desk;
+      if (state === "completed") { toast(`Saved ${filename}`); return true; }
+      if (state === "cancelled") toast("Save cancelled.");
+      else toast("The file couldn't be saved. Try again, or pick another folder.", true);
+      return false;
+    }
     toast(`Downloaded ${filename}`);
     return true;
   }

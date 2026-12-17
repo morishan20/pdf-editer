@@ -1,0 +1,8 @@
+# Not part of the website (Cloudflare skips these when it uploads the site)
+.git
+.github
+.wrangler
+.DS_Store
+desktop
+tests
+README.md

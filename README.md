@@ -26,13 +26,24 @@ The video and audio engine (about 31 MB, stored as `vendor/ffmpeg/ffmpeg-core.wa
 - `assets/kit.css` and `assets/kit.js` hold the look and helpers shared by the other tools: the brand mark and footer, format pills (`Kit.pills`), the "More options" counter (`Kit.moreOptions`) and "Try a sample" (`Kit.trySample`).
 - `samples/` holds the small files behind the "Try a sample" buttons (a photo, a song, a video and a PDF), all made for this site.
 - When you change a page, bump `CACHE` in `sw.js` so installed copies pick up the new version promptly.
+- The interface fonts (Anton, Inter, JetBrains Mono) are served from `vendor/fonts/ui/`, not Google Fonts, so pages look the same offline and in the desktop app.
+- `.assetsignore` keeps `desktop/`, `tests/` and other non-site files out of the Cloudflare upload.
+
+## Tests
+
+`tests/run.js` uses every tool through its real buttons, with each main option, and checks the files it saves (with `ffprobe`, `pdftotext`, `pdfinfo` and Python's PIL). It needs Node with Playwright, Python 3, FFmpeg and poppler-utils.
+
+- `node tests/run.js web` tests the website in headless Chromium.
+- `node tests/run.js app` tests the desktop app (after `cd desktop && npm ci`; on Linux without a screen, run it under `xvfb-run -a`).
+- Add a word to run only matching cases, for example `node tests/run.js web video`.
+- `node tests/bench.js some-video.mp4` times one MP4 conversion on the website and in the app.
 
 ## Desktop app (Mac and Windows)
 
 `desktop/` wraps the same pages as a desktop app with Electron. Compared with the website it:
 
 - ships every library inside the app, so nothing downloads and it works offline from the first launch;
-- uses the multi-core video engine (`@ffmpeg/core-mt`), about twice as fast at converting to MP4 on a 4-core machine. The app serves its pages with the headers that allow this; the website can't, so it keeps the single-core engine (`assets/kit.js` picks the engine);
+- uses the multi-core video engine (`@ffmpeg/core-mt`), about 2.5 times as fast at converting to MP4 on a 4-core machine. The app serves its pages with the headers that allow this; the website can't, so it keeps the single-core engine. `assets/kit.js` picks the engine, caps it at 4 threads per file (more can hang it), and runs a file again on the single-core engine if the multi-core one fails or stops responding;
 - keeps converting at full speed when the window is in the background, and gives the pages more memory.
 
 Build it yourself: `cd desktop && npm ci && npm start` (or `npm run dist:mac` / `npm run dist:win` for installers in `desktop/dist/`). `npm run site` copies the website into `desktop/site/` first, so always edit the website files, never `desktop/site/`.

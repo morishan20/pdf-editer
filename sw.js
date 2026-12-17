@@ -1,8 +1,10 @@
 /* Offline support: pages update from the network when online and fall back to the saved copy; libraries are saved the first time they're used. */
-const CACHE = "my-tools-v19";
+const CACHE = "my-tools-v20";
 const SHELL = [
   "./", "index.html", "pdf.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html", "pdf-to-word.html",
   "assets/kit.css", "assets/kit.js", "assets/word2pdf.js", "assets/pdf2word.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png",
+  "vendor/fonts/ui/fonts.css", "vendor/fonts/ui/inter-latin-wght-normal.woff2", "vendor/fonts/ui/anton-latin-400-normal.woff2",
+  "vendor/fonts/ui/jetbrains-mono-latin-400-normal.woff2", "vendor/fonts/ui/jetbrains-mono-latin-500-normal.woff2",
 ];
 
 self.addEventListener("install", (e) => {
@@ -38,7 +40,5 @@ self.addEventListener("fetch", (e) => {
   if (url.origin === location.origin) {
     const page = req.mode === "navigate" || /\.(html|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/kit.js");
     e.respondWith(page ? networkFirst(req) : cacheFirst(req));
-  } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(url.hostname.includes("gstatic") ? cacheFirst(req) : networkFirst(req));
   }
 });

@@ -1,7 +1,7 @@
 {
   "name": "my-tools-desktop",
   "productName": "My Tools",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "My Tools as a desktop app for Mac and Windows: PDF editor, converters and audio editor, all offline.",
   "author": "morishan",
   "license": "GPL-2.0-or-later",

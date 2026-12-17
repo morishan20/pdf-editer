@@ -7,7 +7,7 @@
   "license": "GPL-2.0-or-later",
   "repository": {
     "type": "git",
-    "url": "https://github.com/morishan20/claude-.git"
+    "url": "https://github.com/morishan20/pdf-editer.git"
   },
   "private": true,
   "main": "main.js",

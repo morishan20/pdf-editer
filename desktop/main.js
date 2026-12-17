@@ -1,7 +1,7 @@
 // My Tools desktop app (Mac, Windows, Linux).
 // Serves the bundled website from app://tools/ so nothing is downloaded, and sends the
 // cross-origin isolation headers that unlock SharedArrayBuffer for the multi-core ffmpeg engine.
-const { app, BrowserWindow, protocol, shell, Menu } = require("electron");
+const { app, BrowserWindow, protocol, shell, Menu, dialog, session } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const { Readable } = require("stream");
@@ -106,7 +106,22 @@ function createWindow(page = "index.html") {
     }
   });
 
-  win.loadURL(`${ORIGIN}/${page}`);
+  // Pages with unsaved work ask before they're left ("beforeunload"). Electron cancels silently
+  // unless the app asks the person, which made closing, quitting and navigating look stuck.
+  win.webContents.on("will-prevent-unload", (e) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: "warning",
+      buttons: ["Keep editing", "Discard changes"],
+      defaultId: 0,
+      cancelId: 0,
+      message: "You have unsaved changes",
+      detail: "If you leave now, your changes will be lost.",
+    });
+    if (choice === 1) e.preventDefault(); // here preventDefault means "leave anyway"
+  });
+
+  // Loading is aborted when the person chooses "Keep editing"; that's expected
+  win.loadURL(`${ORIGIN}/${page}`).catch(() => {});
   return win;
 }
 
@@ -124,6 +139,14 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle("app", serve);
 
+    // Tell the page whether a download was really saved, so cancelling the Save window
+    // doesn't mark edits as saved (see myToolsDesktop.waitForDownload in preload.js)
+    session.defaultSession.on("will-download", (_e, item, contents) => {
+      item.once("done", (_ev, state) => {
+        if (contents && !contents.isDestroyed()) contents.send("mytools:download-done", { filename: item.getFilename(), state });
+      });
+    });
+
     const isMac = process.platform === "darwin";
     const pages = [
       ["Home", "index.html"],
@@ -136,7 +159,7 @@ if (!app.requestSingleInstanceLock()) {
     ];
     const go = (page) => {
       const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
-      if (win) win.loadURL(`${ORIGIN}/${page}`);
+      if (win) win.loadURL(`${ORIGIN}/${page}`).catch(() => {}); // rejects if the person keeps editing
       else createWindow(page);
     };
     Menu.setApplicationMenu(

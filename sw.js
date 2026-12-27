@@ -1,7 +1,7 @@
 /* Offline support: pages update from the network when online and fall back to the saved copy; libraries are saved the first time they're used. */
-const CACHE = "my-tools-v21";
+const CACHE = "my-tools-v22";
 const SHELL = [
-  "./", "index.html", "pdf.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html", "pdf-to-word.html",
+  "./", "index.html", "pdf.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html", "pdf-to-word.html", "privacy.html", "support.html",
   "assets/kit.css", "assets/kit.js", "assets/word2pdf.js", "assets/pdf2word.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png",
   "vendor/fonts/ui/fonts.css", "vendor/fonts/ui/inter-latin-wght-normal.woff2", "vendor/fonts/ui/anton-latin-400-normal.woff2",
   "vendor/fonts/ui/jetbrains-mono-latin-400-normal.woff2", "vendor/fonts/ui/jetbrains-mono-latin-500-normal.woff2",

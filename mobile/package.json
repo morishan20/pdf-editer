@@ -7,9 +7,9 @@
   "private": true,
   "scripts": {
     "www": "node scripts/build-www.js",
-    "sync": "npm run www && cap sync",
-    "android": "npm run sync && cd android && ./gradlew assembleDebug",
-    "ios": "npm run sync && cap open ios"
+    "www:ios": "node scripts/build-www.js ios",
+    "android": "npm run www && cap sync android && cd android && ./gradlew assembleDebug",
+    "ios": "npm run www:ios && cap sync ios && cap open ios"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.3",

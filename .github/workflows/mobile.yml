@@ -105,7 +105,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
-      - run: npm run www && npx cap sync ios
+      - run: npm run www:ios && npx cap sync ios
       - run: xcodebuild -version
 
       - name: Build for the simulator
@@ -129,6 +129,8 @@ jobs:
             console.log("DEVICE=" + d.name + "\nUDID=" + d.udid + "\nIOS_VERSION=" + os.match(/iOS-(.*)/)[1].replaceAll("-", "."));' | tee -a "$GITHUB_ENV" sim.env
           UDID=$(sed -n 's/^UDID=//p' sim.env)
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b | tail -1
+          # Web debugging on, in this test copy only, so the test can look inside the app
+          node -e 'const fs = require("fs"), f = "build/Build/Products/Debug-iphonesimulator/App.app/capacitor.config.json", c = JSON.parse(fs.readFileSync(f)); c.ios.webContentsDebuggingEnabled = true; fs.writeFileSync(f, JSON.stringify(c));'
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch "$UDID" com.morishan.mytools && sleep 8
           mkdir -p shots && xcrun simctl io "$UDID" screenshot shots/first-launch.png

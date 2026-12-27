@@ -207,7 +207,7 @@ for (const mode of ["edit", "exact"]) {
 
 /* ---------------- Every page ---------------- */
 // Each page opens without errors, uses the fonts that come with the site, and fetches nothing from other sites
-for (const url of ["index.html", "pdf.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html", "pdf-to-word.html"]) {
+for (const url of ["index.html", "pdf.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html", "pdf-to-word.html", "privacy.html", "support.html"]) {
   add(`page ${url} opens with its own fonts`, async (env) => {
     const page = await env.newPage();
     const errors = [];

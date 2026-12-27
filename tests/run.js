@@ -1,5 +1,5 @@
-// Runs every tool with its options on the website or in the desktop app and checks the files it saves.
-//   node tests/run.js web|app [filter]
+// Runs every tool with its options on the website, in the desktop app or in the phone app's pages and checks the files it saves.
+//   node tests/run.js web|app|mobile [filter]
 const path = require("path");
 const fs = require("fs");
 const H = require("./harness");
@@ -109,8 +109,7 @@ add("video two files + zip", async (env) => {
   const { outs, page } = await queueTool(env, "video.html", { files: [VIDEO, S("sample-audio.mp3")], fields: { fmt: "m4a" } });
   expect(outs.length === 2, "two results");
   await page.evaluate(() => document.getElementById("zip").click());
-  const [z] = await page.takeDownloads(1);
-  expect(H.zipList(z.file).length === 2, "zip has two files");
+  expect((await H.savedSet(env, page, 2)).length === 2, "not both files");
 });
 
 /* ---------------- Audio converter ---------------- */
@@ -234,15 +233,15 @@ module.exports = { cases, queueTool, setFields, expect, near, add, S };
 if (require.main === module) {
   (async () => {
     const [target = "web", filter = ""] = process.argv.slice(2);
-    // More cases (PDF editor, audio editor) register themselves
+    // More cases (PDF editor, audio editor, phone app) register themselves
     for (const f of fs.readdirSync(__dirname)) if (/^cases-.*\.js$/.test(f)) require(path.join(__dirname, f));
     const env = await H.open(target);
     let pass = 0;
     const fails = [];
-    for (const c of cases.filter((c) => c.name.includes(filter))) {
+    for (const c of cases.filter((c) => c.name.includes(filter) && (!c.only || c.only === target))) {
       const t0 = Date.now();
       try { await c.fn(env); pass++; console.log(`ok   ${c.name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
-      catch (e) { fails.push([c.name, e.message]); console.log(`FAIL ${c.name}: ${e.message.split("\n")[0].slice(0, 400)}`); }
+      catch (e) { if (env.failed) await env.failed(c.name); fails.push([c.name, e.message]); console.log(`FAIL ${c.name}: ${e.message.replace(/\n\s*/g, " ").slice(0, 1500)}`); }
       await env.endCase();
     }
     await env.close();

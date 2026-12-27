@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!-- head -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Tools</title>
+<link rel="preload" href="vendor/fonts/ui/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/fonts/ui/fonts.css">
+<link rel="stylesheet" href="assets/kit.css">
+<!-- css -->
+</head>
+<body class="m-home">
+<header class="m-hometop">
+  <h1>My Tools</h1>
+  <a class="m-ib" href="saved.html" aria-label="Saved files"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></a>
+  <button class="m-ib" type="button" id="settingsBtn" aria-label="Settings"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+</header>
+<nav class="m-deck" aria-label="Tools">
+  <!-- cards -->
+</nav>
+<i id="mReady" hidden></i>
+
+<dialog class="m-sheet" id="settings" aria-labelledby="setT">
+  <h2 id="setT">Settings</h2>
+  <div class="m-row"><span id="lookL">Appearance</span><div class="m-seg" role="group" aria-labelledby="lookL"><button type="button" data-look="auto">Auto</button><button type="button" data-look="light">Light</button><button type="button" data-look="dark">Dark</button></div></div>
+  <p class="m-small">Your files stay on this phone. The app never uploads them and works without internet.</p>
+  <details class="m-lic"><summary>Open source licences</summary><pre id="licText"></pre></details>
+  <p class="m-small">Made by morishan</p>
+  <button class="m-btn soft" type="button" data-close>Done</button>
+</dialog>
+</body>
+</html>

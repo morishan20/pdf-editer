@@ -89,6 +89,8 @@
      so that waits for the person to pick a place (false if they cancel). */
   function deliver(filename, data) {
     const blob = data instanceof Blob ? data : new Blob([data], { type: MIME[ext(filename)] || "application/octet-stream" });
+    // The phone app writes the file to the phone itself (mobile/app/app.js)
+    if (window.myToolsApp) return window.myToolsApp.save(filename, blob);
     const desk = window.myToolsDesktop && window.myToolsDesktop.waitForDownload ? window.myToolsDesktop.waitForDownload(filename) : null;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -118,6 +120,8 @@
   }
 
   async function zipAll(files, name) {
+    // On a phone, separate files are easier to use than a zip
+    if (window.myToolsApp) return window.myToolsApp.saveAll(files);
     try { await loadScript("vendor/jszip.min.js"); }
     catch (e) { toast("Couldn't prepare the zip. Check your connection, or download the files one by one.", true); return false; }
     const zip = new JSZip();
@@ -142,7 +146,7 @@
     if (n <= 0) return;
     const t = $("#toast");
     // the page's own message (a skipped file, a problem) stays; otherwise confirm
-    if (!(t && t.classList.contains("show"))) toast(`${n} file${n === 1 ? "" : "s"} added. Choose your settings, then press Convert.`);
+    if (!window.myToolsApp && !(t && t.classList.contains("show"))) toast(`${n} file${n === 1 ? "" : "s"} added. Choose your settings, then press Convert.`);
     q.classList.remove("flash"); void q.offsetWidth; q.classList.add("flash");
     const r = q.getBoundingClientRect();
     if (r.top < 60 || r.top > innerHeight - 120) q.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -538,7 +542,7 @@
   document.querySelectorAll("[data-rise]").forEach((el, i) => { el.classList.add("rise"); el.style.setProperty("--i", el.dataset.rise || i); });
 
   /* Offline support and install */
-  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  if ("serviceWorker" in navigator && !window.myToolsApp && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 

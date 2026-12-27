@@ -27,13 +27,14 @@ The video and audio engine (about 31 MB, stored as `vendor/ffmpeg/ffmpeg-core.wa
 - `samples/` holds the small files behind the "Try a sample" buttons (a photo, a song, a video and a PDF), all made for this site.
 - When you change a page, bump `CACHE` in `sw.js` so installed copies pick up the new version promptly.
 - The interface fonts (Anton, Inter, JetBrains Mono) are served from `vendor/fonts/ui/`, not Google Fonts, so pages look the same offline and in the desktop app.
-- `.assetsignore` keeps `desktop/`, `tests/` and other non-site files out of the Cloudflare upload.
+- `.assetsignore` keeps `desktop/`, `mobile/`, `tests/` and other non-site files out of the Cloudflare upload.
 
 ## Tests
 
 `tests/run.js` uses every tool through its real buttons, with each main option, and checks the files it saves (with `ffprobe`, `pdftotext`, `pdfinfo` and Python's PIL). It needs Node with Playwright, Python 3, FFmpeg and poppler-utils.
 
 - `node tests/run.js web` tests the website in headless Chromium.
+- `node tests/run.js mobile` tests the phone app's pages (after `cd mobile && npm ci && npm run www`).
 - `node tests/run.js app` tests the desktop app (after `cd desktop && npm ci`; on Linux without a screen, run it under `xvfb-run -a`).
 - Add a word to run only matching cases, for example `node tests/run.js web video`.
 - `node tests/bench.js some-video.mp4` times one MP4 conversion on the website and in the app.
@@ -52,6 +53,16 @@ GitHub Actions (`.github/workflows/desktop.yml`) builds the Mac (`.dmg`, Apple S
 
 The apps are not signed with paid Apple or Microsoft certificates, so the first launch shows a warning: on Mac, open it once, then click "Open Anyway" in System Settings > Privacy & Security; on Windows, click "More info" then "Run anyway". Adding an Apple Developer ID ($99 a year) and a Windows code-signing certificate as repository secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`) removes the warnings.
 
-Phones can still install the website itself as an app from the browser (it is a Progressive Web App); Capacitor could wrap it for the app stores.
+## Phone app (Android and iPhone)
+
+`mobile/` wraps the same tools as a phone app with [Capacitor](https://capacitorjs.com). It has its own look (designed in Figma, `mobile/app/`), while the website and the desktop app keep theirs. Everything is inside the app, so it works with no connection; the Android app doesn't even ask for internet access. Saved files go to `Documents/My Tools` on Android and to the My Tools folder in the Files app on iPhone.
+
+- `cd mobile && npm ci && npm run www` builds `mobile/www` from the website's pages (needs Node 24). Always edit the website files or `mobile/app/`, never `mobile/www/`. If a change on the website breaks a wording the app replaces, the build stops and says which.
+- `npm run android` builds an Android app (needs the Android SDK and Java 21); `npm run ios` opens the project in Xcode (needs a Mac).
+- `node tests/run.js mobile` taps through the app's pages like a person, at phone and tablet sizes. `mobile/test/device.js` uses every tool in the installed app on an emulator or simulator.
+
+GitHub Actions (`.github/workflows/mobile.yml`) builds and tests both. A release with a tag such as `mobile-v1.0.0` gets `My-Tools-android.apk` attached, once the signing key is in the repository's secrets (`ANDROID_KEYSTORE`, base64, and `ANDROID_KEYSTORE_PASSWORD`). Android only updates an app signed with the same key, so keep that key safe and out of the repository. Putting the iPhone app on phones needs an Apple Developer account.
+
+Phones can also install the website itself as an app from the browser (it is a Progressive Web App).
 
 Third-party licenses are listed in `vendor/LICENSES.md`.

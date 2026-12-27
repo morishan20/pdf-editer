@@ -73,7 +73,7 @@ const STEPS = [
   ["PDF to Word", "pdf-to-word.html", CONVERT(), 0, "PK"],
   ["PDF saved", "pdf.html", `${PDF} $("#saveBtn").click(); return saved();`, 0, "%PDF"],
   ["PDF compressed", "pdf.html", `${PDF} ${task("compress")} $("#cGo").click(); await until("compressing", () => shown("#cSave")); $("#cSave").click(); return saved();`, 0, "%PDF"],
-  ["PDF read with OCR", "pdf.html", `${PDF} ${task("ocr")} $("#oGo").click(); await until("reading", () => $("#oGo") && !$("#oGo").disabled && $("#taskStatus").textContent.trim()); return "";`],
+  ["PDF read with OCR", "pdf.html", `${PDF} ${task("ocr")} $("#oForce").click(); $("#oGo").click(); await until("reading", () => /Found \\d+ line|couldn't/.test($("#taskStatus").textContent)); if (!/Found [1-9]/.test($("#taskStatus").textContent)) throw new Error($("#taskStatus").textContent); return $("#taskStatus").textContent;`],
   ["song edited", "audio-editor.html", `${EDITOR} $("#selAll").click(); $("#finBtn").click(); $('.m-tabs [data-t="save"]').click(); $("#exBtn").click(); return saved();`, 0, ""],
 ];
 
@@ -86,11 +86,16 @@ const STEPS = [
     catch (e) { fails.push(name); console.log(`FAIL ${name}: ${String(e.message).slice(0, 600)}`); }
     await app.shot(name.replace(/\W+/g, "-")).catch((e) => console.log("     (no picture: " + e.message.slice(0, 100) + ")"));
   };
+  // The way a person gets there: the back arrow (leaving unsaved changes when asked), then the card on the home screen
   const go = async (url) => {
-    await app.run(`setTimeout(() => { location.href = "${url}"; }, 50); return 1;`);
+    await open("index.html", `const x = shown("dialog[open] [data-close]"); if (x) x.click(); const b = [...document.querySelectorAll("[data-back]")].find((e) => e.checkVisibility()); if (b) { b.click(); setTimeout(() => $("#mYes") && $("#mYes").click(), 400); }`);
+    await open(url, `$('a[href="${url}"]').click();`);
+  };
+  const open = async (url, tap) => {
+    await app.run(`${HELP} setTimeout(() => { ${tap} }, 50); return 1;`);
     for (let i = 0; i < 60; i++) {
       await sleep(500);
-      try { if (await app.run(`return document.readyState === "complete" && location.pathname.endsWith("${url}");`)) return sleep(500); } catch (e) { /* between pages */ }
+      try { if (await app.run(`return document.readyState === "complete" && (location.pathname.endsWith("${url}") || (location.pathname === "/" && "${url}" === "index.html"));`)) return sleep(500); } catch (e) { /* between pages */ }
     }
     throw new Error("couldn't open " + url);
   };
@@ -101,7 +106,7 @@ const STEPS = [
     await check(name, async () => {
       await go(url);
       const file = await app.run(HELP + code);
-      if (magic === undefined) return "";
+      if (magic === undefined) return file;
       // Read it back from the phone's storage, not from the page
       const got = await app.run(`const F = window.capacitorExports.registerPlugin("Filesystem"), at = { directory: "DOCUMENTS", path: ${target === "ios" ? '""' : '"My Tools/"'} + ${JSON.stringify(file)} };
         const { size } = await F.stat(at); const head = atob((await F.readFile(at)).data.slice(0, 64)); return { size, head };`);

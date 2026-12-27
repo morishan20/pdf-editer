@@ -180,6 +180,7 @@ dialog :is(.dlg, .m-sheet) h2, .m-sheet h2 { font: 400 32px/1.2 var(--display); 
 .m-seg button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; font: 600 15px/1 var(--ui); }
 .m-seg [aria-pressed="true"] { background: var(--ink); color: var(--desk); }
 .m-lic summary { min-height: 44px; line-height: 44px; } .m-lic pre { white-space: pre-wrap; font-size: 11px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere; }
+dialog:focus, dialog:focus-visible { outline: none; }
 dialog .btn { min-height: 52px; height: auto; padding: 0 22px; border: 0; border-radius: 26px; background: var(--soft); font: 600 16px/1.2 var(--ui); }
 dialog .btn.primary { background: var(--fill); color: var(--on); }
 .dlg .foot-row, .dlg-foot { display: flex; flex-direction: row; gap: 10px; } .dlg .foot-row { flex-direction: row-reverse; }

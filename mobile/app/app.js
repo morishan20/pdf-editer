@@ -335,5 +335,7 @@
       else if (tool === "pdf") pdfEditor();
     }
     statusBar();
+    // Android puts its own clock colour back when the launch screen fades, so set ours again after it
+    if (android) for (const ms of [400, 1200, 2500]) setTimeout(statusBar, ms);
   });
 })();

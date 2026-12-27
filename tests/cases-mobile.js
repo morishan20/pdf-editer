@@ -466,6 +466,21 @@ add("audio editor: record, then save the recording", async (env) => {
   expect(H.ffprobe(file).duration > 1.5, "recording is " + H.ffprobe(file).duration + " s");
   page.ok();
 });
+add("pdf: fill in a form", async (env) => {
+  const { PDFDocument } = require("../vendor/pdf-lib.min.js");
+  const doc = await PDFDocument.create(), p = doc.addPage([400, 600]), form = doc.getForm();
+  form.createTextField("name").addToPage(p, { x: 50, y: 400, width: 300, height: 40 });
+  form.createCheckBox("agree").addToPage(p, { x: 50, y: 300, width: 40, height: 40 });
+  const file = path.join(env.outDir, "form.pdf"); fs.writeFileSync(file, await doc.save());
+  const page = await phonePage(env);
+  await page.open("pdf.html"); await pick(page, "#mChoose", file); await seen(page, ".sheet svg.marks"); await page.waitForTimeout(700);
+  await tapPage(page, 0.3, 180 / 600); await page.keyboard.type("Ada Lovelace");
+  await tapPage(page, 70 / 400, 280 / 600); await page.waitForTimeout(200);
+  await page.tap("#saveBtn"); await seen(page, "#mShare");
+  const saved = path.join(env.outDir, "form-out.pdf"); fs.writeFileSync(saved, [...page.phone.files.values()][0].data);
+  expect(H.pdfText(saved).includes("Ada Lovelace"), "the answer is not in the saved PDF"); // forms are saved as finished pages
+  page.ok();
+});
 add("pdf: turning the phone keeps the work", async (env) => {
   const page = await phonePage(env);
   await openTool(page, TOOLS[0]);

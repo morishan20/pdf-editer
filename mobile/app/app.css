@@ -167,12 +167,15 @@ details.more > summary, details.fold > summary { min-height: 58px; padding: 0; f
 dialog, .m-sheet { width: 100%; max-width: 640px; max-height: 88dvh; margin: auto auto 0; border: 0; border-radius: 32px 32px 0 0; background: var(--panel); color: var(--ink); box-shadow: none; overflow: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: var(--scrim); }
 @media (prefers-reduced-motion: no-preference) { dialog[open] { animation: m-up .3s cubic-bezier(.2, .8, .2, 1); } @keyframes m-up { from { transform: translateY(100%); } } }
-.m-sheet[open], dialog .dlg { display: grid; gap: 16px; padding: 28px var(--side) calc(var(--bot) + 24px); }
-.m-sheet > *, .m-sheet h2 { margin: 0; }
+.m-sheet[open], dialog .dlg { padding: 28px var(--side) calc(var(--bot) + 24px); }
+dialog .dlg { display: grid; gap: 16px; }
+/* Not a grid: iPhones stretch a dialog that is one to its tallest */
+.m-sheet > *, .m-sheet h2 { margin: 0; } .m-sheet > * + * { margin-top: 16px; }
+.m-sheet > .m-btn { display: block; width: 100%; }
 dialog :is(.dlg, .m-sheet) h2, .m-sheet h2 { font: 400 32px/1.2 var(--display); letter-spacing: 0; }
 .m-btn { min-height: 60px; border: 0; border-radius: 30px; background: var(--fill); color: var(--on); font: 600 17px/1.2 var(--ui); }
 .m-btn.soft { background: var(--soft); color: var(--ink); }
-.m-btn + .m-btn { margin-top: -6px; }
+.m-sheet > .m-btn + .m-btn { margin-top: 10px; }
 .m-name { font-weight: 600; overflow-wrap: anywhere; }
 .m-prog { height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; } .m-prog i { display: block; height: 100%; width: 0; background: var(--fill); transition: width .2s; }
 .m-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

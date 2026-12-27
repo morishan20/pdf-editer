@@ -59,6 +59,7 @@ The apps are not signed with paid Apple or Microsoft certificates, so the first 
 
 - `cd mobile && npm ci && npm run www` builds `mobile/www` from the website's pages (needs Node 24). Always edit the website files or `mobile/app/`, never `mobile/www/`. If a change on the website breaks a wording the app replaces, the build stops and says which.
 - `npm run android` builds an Android app (needs the Android SDK and Java 21); `npm run ios` opens the project in Xcode (needs a Mac).
+- `npm run www:ios` builds the iPhone version of the pages. App Store terms clash with the GPL, so that version uses its own video and sound engine without GPL parts (`mobile/engine/`, rebuilt with `mobile/engine/build.sh`) and leaves H.264 to OpenH264 and HEIC to the iPhone. Run the tests on it the same way.
 - `node tests/run.js mobile` taps through the app's pages like a person, at phone and tablet sizes. `mobile/test/device.js` uses every tool in the installed app on an emulator or simulator.
 
 GitHub Actions (`.github/workflows/mobile.yml`) builds and tests both. A release with a tag such as `mobile-v1.0.0` gets `My-Tools-android.apk` attached, once the signing key is in the repository's secrets (`ANDROID_KEYSTORE`, base64, and `ANDROID_KEYSTORE_PASSWORD`). Android only updates an app signed with the same key, so keep that key safe and out of the repository. Putting the iPhone app on phones needs an Apple Developer account.

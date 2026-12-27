@@ -105,7 +105,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
-      - run: npm run www && npx cap sync ios
+      - run: npm run www:ios && npx cap sync ios
       - run: xcodebuild -version
 
       - name: Build for the simulator
@@ -120,8 +120,6 @@ jobs:
       - name: Start an iPhone simulator
         timeout-minutes: 15
         run: |
-          npm install --no-save webdriverio@9
-          npm install -g appium@latest && appium driver install xcuitest
           node -e '
             const { devices } = JSON.parse(require("child_process").execSync("xcrun simctl list devices available --json"));
             const [os, list] = Object.entries(devices).filter(([k, v]) => /iOS/.test(k) && v.some((d) => /^iPhone/.test(d.name))).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).pop();
@@ -129,15 +127,18 @@ jobs:
             console.log("DEVICE=" + d.name + "\nUDID=" + d.udid + "\nIOS_VERSION=" + os.match(/iOS-(.*)/)[1].replaceAll("-", "."));' | tee -a "$GITHUB_ENV" sim.env
           UDID=$(sed -n 's/^UDID=//p' sim.env)
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b | tail -1
+          # In this test copy only: a script that lets test/device.js work the app's pages, and leave to reach it on this computer
+          TEST_APP=build/Build/Products/Debug-iphonesimulator/App.app
+          cp test/ios-agent.js "$TEST_APP/public/app/"
+          sed -i '' 's|</head>|<script src="app/ios-agent.js" defer></script></head>|' "$TEST_APP"/public/*.html
+          grep -c ios-agent "$TEST_APP"/public/*.html
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "$TEST_APP/Info.plist"
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch "$UDID" com.morishan.mytools && sleep 8
           mkdir -p shots && xcrun simctl io "$UDID" screenshot shots/first-launch.png
       - name: Use every tool on it
         timeout-minutes: 30
-        run: |
-          appium --log-level info > appium.log 2>&1 &
-          sleep 8
-          APP="$PWD/build/Build/Products/Debug-iphonesimulator/App.app" SHOTS=shots node test/device.js ios || { tail -c 6000 appium.log; exit 1; }
+        run: SHOTS=shots node test/device.js ios
       - name: Small copies of the pictures in the log
         if: always()
         run: |
@@ -146,6 +147,4 @@ jobs:
         if: always()
         with:
           name: iphone-pictures
-          path: |
-            mobile/shots
-            mobile/appium.log
+          path: mobile/shots

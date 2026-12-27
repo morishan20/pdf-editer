@@ -3,10 +3,13 @@
 // Every text replacement must match, so a change on the website that breaks the app fails here, not on a phone.
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
 
 const root = path.resolve(__dirname, "..", "..");
 const app = path.resolve(__dirname, "..", "app");
 const out = path.resolve(__dirname, "..", "www");
+// "node build-www.js ios" builds the iPhone version, which may not contain GPL code (see mobile/engine/build.sh)
+const IOS = process.argv[2] === "ios";
 
 const TOOLS = [
   { page: "pdf.html", key: "pdf", name: "PDF editor", hero: "PDF<br>editor", sub: "Edit, sign, merge and shrink PDFs.", cta: "Open a PDF", input: "emptyOpen" },
@@ -71,6 +74,16 @@ const TEXT = {
     [/<script>if\("serviceWorker"in navigator[^]*?<\/script>/, ""]],
 };
 
+if (IOS) {
+  // H.264 comes from OpenH264. It has no quality setting like x264's crf, so the quality is a fixed quantizer.
+  TEXT["video.html"].push(
+    ['"-c:v", "libx264", "-preset", "veryfast", ...(rate || ["-crf", String(CRF[o.quality])])', '"-c:v", "libopenh264", "-profile:v", "high", "-slices", "1", "-g", "250", ...(rate ? [...rate, "-rc_mode", "bitrate"] : ["-rc_mode", "quality", "-b:v", "60M", "-qmin", String(CRF[o.quality] + 2), "-qmax", String(CRF[o.quality] + 2)])']);
+  // iPhones show a black box instead of the first frame unless told where to start
+  TEXT["video.html"].push(["media.src = it.url;", 'media.src = it.url + (media.tagName === "VIDEO" ? "#t=0.001" : "");']);
+  // iPhones read HEIC themselves, so the HEIC decoder stays out
+  TEXT["image.html"].push([/await loadScript\("vendor\/heic2any\.min\.js"\);\s*const r = await heic2any\(\{ blob: file, toType: "image\/png" \}\);\s*blob = it\.decoded = Array\.isArray\(r\) \? r\[0\] : r;/, 'throw new Error("not a photo this iPhone can read");']);
+}
+
 function replaceOrFail(html, page, [from, to]) {
   const found = typeof from === "string" ? html.includes(from) : from.test(html);
   if (!found) throw new Error(`${page}: the website no longer contains ${String(from).slice(0, 90)}. Update mobile/scripts/build-www.js.`);
@@ -116,6 +129,15 @@ fs.mkdirSync(out, { recursive: true });
 for (const dir of ["assets", "samples", "vendor"]) {
   fs.cpSync(path.join(root, dir), path.join(out, dir), { recursive: true, filter: (f) => !f.endsWith(".DS_Store") });
 }
+if (IOS) {
+  const engine = path.resolve(__dirname, "..", "engine"), to = path.join(out, "vendor", "ffmpeg");
+  const wasm = zlib.gunzipSync(fs.readFileSync(path.join(engine, "ffmpeg-core.wasm.gz")));
+  fs.copyFileSync(path.join(engine, "ffmpeg-core.js"), path.join(to, "ffmpeg-core.js"));
+  // In two halves, as assets/kit.js expects
+  fs.writeFileSync(path.join(to, "ffmpeg-core.wasm.part1"), wasm.subarray(0, wasm.length >> 1));
+  fs.writeFileSync(path.join(to, "ffmpeg-core.wasm.part2"), wasm.subarray(wasm.length >> 1));
+  fs.rmSync(path.join(out, "vendor", "heic2any.min.js"));
+}
 fs.cpSync(app, path.join(out, "app"), { recursive: true });
 fs.copyFileSync(path.join(path.dirname(require.resolve("@capacitor/core/package.json")), "dist", "capacitor.js"), path.join(out, "app", "capacitor.js"));
 
@@ -126,4 +148,4 @@ for (const page of ["index.html", "saved.html"]) {
   fs.rmSync(path.join(out, "app", page));
 }
 TOOLS.forEach(toolPage);
-console.log("Built", path.relative(process.cwd(), out) || out);
+console.log(IOS ? "Built the iPhone version in" : "Built", path.relative(process.cwd(), out) || out);

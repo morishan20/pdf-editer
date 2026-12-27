@@ -403,7 +403,7 @@
     f.innerHTML = `<div class="foot-in">
       <div class="foot-brand"><a class="home" href="./">${MARK}<span>My Tools</span></a><p>Free file tools that run on your own device. Nothing you open is uploaded.</p></div>
       <nav class="foot-links" aria-label="All tools">${TOOLS.map(([h, t]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
-      <div class="foot-meta"><span>Files stay on your device.</span><a href="https://morishan.com" target="_blank" rel="noopener">Made by <b>morishan</b> ↗</a></div>
+      <div class="foot-meta"><span>Files stay on your device. <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a></span><a href="https://morishan.com" target="_blank" rel="noopener">Made by <b>morishan</b> ↗</a></div>
     </div>`;
   }
   footer();
@@ -508,7 +508,7 @@
       btn.disabled = true;
       try {
         const r = await fetch(url);
-        if (!r.ok) throw new Error(r.status);
+        if (!r.ok && r.status) throw new Error(r.status); // the iPhone app answers sound files with no status at all
         const file = new File([await r.blob()], name, { type });
         // a file input: hand it the file as if it had been picked, so the page's own code runs
         if (onFiles instanceof HTMLInputElement) {

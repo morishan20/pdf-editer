@@ -21,7 +21,7 @@ async function android() {
   return {
     run: (code) => page.evaluate(`(async () => { ${code} })()`),
     shot: async (n) => fs.writeFileSync(path.join(shots, n + ".png"), await device.screenshot()),
-    tapBack: () => device.input.press("Back"),
+    tapBack: () => sh("input keyevent KEYCODE_BACK"),
     sh, close: () => device.close(),
   };
 }

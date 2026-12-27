@@ -1,7 +1,7 @@
 // Runs the installed app on an Android emulator or iPhone simulator and uses every tool for real:
 // opens a sample, converts or edits it, saves it with the phone's own storage and checks the saved file.
 //   node test/device.js android     (an emulator is running and a build with web debugging is installed)
-//   node test/device.js ios         (Appium is running on port 4723; APP is the path to the simulator build)
+//   node test/device.js ios         (the test copy of the app is installed on the simulator $UDID; see mobile.yml)
 // Pictures of each step go in $SHOTS.
 const fs = require("fs");
 const path = require("path");
@@ -25,29 +25,43 @@ async function android() {
     sh, close: () => device.close(),
   };
 }
+/* Apple's web inspector doesn't reliably show the page of an app on a simulator, so the workflow adds
+   ios-agent.js to the test copy of the app. It asks this small server for code to run and posts back the result. */
 async function ios() {
-  const { remote } = await import("webdriverio");
-  const d = await remote({ hostname: "127.0.0.1", port: 4723, logLevel: "warn", connectionRetryTimeout: 900000, capabilities: {
-    platformName: "iOS", "appium:automationName": "XCUITest", "appium:app": process.env.APP, "appium:deviceName": process.env.DEVICE, "appium:platformVersion": process.env.IOS_VERSION, "appium:udid": process.env.UDID,
-    "appium:wdaLaunchTimeout": 600000, "appium:simulatorStartupTimeout": 600000, "appium:webviewConnectTimeout": 60000, "appium:newCommandTimeout": 600 } });
-  const web = async () => {
-    for (let i = 0; i < 60; i++) {
-      const w = (await d.getContexts()).map((c) => c.id || c).find((c) => /WEBVIEW/.test(c));
-      if (w) return d.switchContext(w);
-      await sleep(1000);
+  const http = require("http");
+  const { execFileSync } = require("child_process");
+  const simctl = (...a) => execFileSync("xcrun", ["simctl", ...a], { encoding: "utf8" });
+  let queued = null, running = null, idle = null, id = 0;
+  const give = () => { if (queued && idle) { running = queued; queued = null; idle.end(JSON.stringify({ id: running.id, code: running.code })); idle = null; } };
+  const end = (f) => { if (running) { const r = running; running = null; clearTimeout(r.timer); f(r); } };
+  http.createServer((req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    if (req.method === "POST") {
+      let body = "";
+      req.on("data", (d) => { body += d; }).on("end", () => {
+        res.end("ok");
+        const m = JSON.parse(body);
+        if (running && m.id === running.id) end((r) => (m.error ? r.no(new Error(m.error)) : r.yes(m.value)));
+      });
+    } else {
+      // Asking again without having answered means another page has opened
+      end((r) => r.no(new Error("the page changed")));
+      idle = res;
+      res.on("close", () => { if (idle === res) idle = null; });
+      give();
     }
-    throw new Error("the app's page never showed up");
-  };
-  await web();
-  await d.setTimeout({ script: 200000 });
+  }).listen(4799, "127.0.0.1");
+  const UDID = process.env.UDID;
+  try { simctl("terminate", UDID, ID); } catch (e) { /* wasn't open */ }
+  simctl("launch", UDID, ID);
   return {
-    async run(code) {
-      const r = await d.executeAsync(`const done = arguments[arguments.length - 1]; (async () => { ${code} })().then((value) => done({ value }), (e) => done({ error: String(e && e.message || e) }));`, []);
-      if (r && r.error) throw new Error(r.error);
-      return r && r.value;
-    },
-    async shot(n) { await d.switchContext("NATIVE_APP"); await d.saveScreenshot(path.resolve(shots, n + ".png")); await web(); },
-    close: () => d.deleteSession(),
+    run: (code) => new Promise((yes, no) => {
+      const job = { id: ++id, code, yes, no };
+      job.timer = setTimeout(() => { if (queued === job) queued = null; if (running === job) running = null; no(new Error("no answer from the app's page")); }, 200000);
+      queued = job; give();
+    }),
+    shot: async (n) => { simctl("io", UDID, "screenshot", path.join(shots, n + ".png")); },
+    close: async () => { simctl("terminate", UDID, ID); },
   };
 }
 
@@ -116,7 +130,7 @@ const STEPS = [
     });
   }
   await check("saved list", async () => { await go("saved.html"); return app.run(`${HELP} await until("the files", () => document.querySelectorAll(".m-file").length >= 8, 15000); return document.querySelectorAll(".m-file").length + " files";`); });
-  await check("nothing came from the internet", () => app.run(`const out = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => !n.startsWith(location.origin) && !/^(blob|data):/.test(n)); if (out.length) throw new Error(out.join()); return location.origin;`));
+  await check("nothing came from the internet", () => app.run(`const out = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => !n.startsWith(location.origin) && !n.startsWith("http://127.0.0.1:4799/") && !/^(blob|data):/.test(n)); if (out.length) throw new Error(out.join()); return location.origin;`));
   await check("share sheet", async () => {
     await app.run(`document.querySelector(".m-open").click(); return 1;`); await sleep(4000);
     if (app.sh && !/ChooserActivity|ResolverActivity/i.test(await app.sh("dumpsys activity activities"))) throw new Error("Android's share sheet didn't open");

@@ -28,7 +28,7 @@ async function android() {
 async function ios() {
   const { remote } = await import("webdriverio");
   const d = await remote({ hostname: "127.0.0.1", port: 4723, logLevel: "warn", connectionRetryTimeout: 900000, capabilities: {
-    platformName: "iOS", "appium:automationName": "XCUITest", "appium:app": process.env.APP, "appium:deviceName": process.env.DEVICE, "appium:platformVersion": process.env.IOS_VERSION,
+    platformName: "iOS", "appium:automationName": "XCUITest", "appium:app": process.env.APP, "appium:deviceName": process.env.DEVICE, "appium:platformVersion": process.env.IOS_VERSION, "appium:udid": process.env.UDID,
     "appium:wdaLaunchTimeout": 600000, "appium:simulatorStartupTimeout": 600000, "appium:webviewConnectTimeout": 60000, "appium:newCommandTimeout": 600 } });
   const web = async () => {
     for (let i = 0; i < 60; i++) {

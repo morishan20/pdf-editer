@@ -106,8 +106,7 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
       - run: npm run www && npx cap sync ios
-      - name: Newest Xcode
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: xcodebuild -version
 
       - name: Build for the simulator
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
@@ -118,18 +117,27 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: my-tools-iphone-unsigned, path: mobile/My-Tools-iphone-unsigned.ipa, if-no-files-found: error }
 
-      - name: Use every tool on an iPhone simulator
+      - name: Start an iPhone simulator
+        timeout-minutes: 15
         run: |
           npm install --no-save webdriverio@9
-          npm install -g appium@3 && appium driver install xcuitest
+          npm install -g appium@latest && appium driver install xcuitest
           node -e '
             const { devices } = JSON.parse(require("child_process").execSync("xcrun simctl list devices available --json"));
             const [os, list] = Object.entries(devices).filter(([k, v]) => /iOS/.test(k) && v.some((d) => /^iPhone/.test(d.name))).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).pop();
-            console.log("DEVICE=" + list.find((d) => /^iPhone/.test(d.name)).name + "\nIOS_VERSION=" + os.match(/iOS-(.*)/)[1].replace("-", "."));' | tee -a "$GITHUB_ENV" > sim.env
-          export "$(sed -n 1p sim.env)" "$(sed -n 2p sim.env)"
-          appium --log-level warn > appium.log 2>&1 &
+            const d = list.find((d) => /^iPhone/.test(d.name));
+            console.log("DEVICE=" + d.name + "\nUDID=" + d.udid + "\nIOS_VERSION=" + os.match(/iOS-(.*)/)[1].replaceAll("-", "."));' | tee -a "$GITHUB_ENV" sim.env
+          UDID=$(sed -n 's/^UDID=//p' sim.env)
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$UDID" com.morishan.mytools && sleep 8
+          mkdir -p shots && xcrun simctl io "$UDID" screenshot shots/first-launch.png
+      - name: Use every tool on it
+        timeout-minutes: 30
+        run: |
+          appium --log-level info > appium.log 2>&1 &
           sleep 8
-          APP="$PWD/build/Build/Products/Debug-iphonesimulator/App.app" SHOTS=shots node test/device.js ios
+          APP="$PWD/build/Build/Products/Debug-iphonesimulator/App.app" SHOTS=shots node test/device.js ios || { tail -c 6000 appium.log; exit 1; }
       - name: Small copies of the pictures in the log
         if: always()
         run: |

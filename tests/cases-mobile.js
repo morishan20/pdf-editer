@@ -144,6 +144,25 @@ add("settings: light, dark, auto, licences", async (env) => {
   page.ok();
 });
 
+add("settings: privacy, contact, full licences, nothing from the internet", async (env) => {
+  const page = await phonePage(env);
+  await page.open("index.html");
+  await page.tap("#settingsBtn");
+  const links = await page.$$eval("#settings a", (all) => all.map((a) => a.href));
+  for (const want of ["https://mytools.morishan.com/privacy", "https://mytools.morishan.com/support", "mailto:sealmessenger@yahoo.com"]) expect(links.includes(want), "settings has no link to " + want);
+  await page.tap(".m-lic summary");
+  await page.waitForFunction(() => /Apache License/.test(document.querySelector("#licText").textContent) && /GNU LESSER GENERAL PUBLIC LICENSE/.test(document.querySelector("#licText").textContent));
+  page.ok();
+  for (const file of ["index.html", "saved.html", "pdf.html", "pdf-to-word.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html"]) {
+    await page.open(file);
+    const blocked = await page.evaluate(() => new Promise((done) => {
+      addEventListener("securitypolicyviolation", (e) => done(e.blockedURI), { once: true });
+      fetch("https://mytools.morishan.com/").catch(() => {}); setTimeout(() => done(""), 2000);
+    }));
+    expect(blocked.startsWith("https://mytools.morishan.com"), file + " could reach the internet");
+  }
+});
+
 /* ---------- saving ---------- */
 add("save, share, second copy, delete", async (env) => {
   const page = await phonePage(env);

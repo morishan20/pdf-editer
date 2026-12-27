@@ -130,7 +130,7 @@ jobs:
           # In this test copy only: a script that lets test/device.js work the app's pages, and leave to reach it on this computer
           TEST_APP=build/Build/Products/Debug-iphonesimulator/App.app
           cp test/ios-agent.js "$TEST_APP/public/app/"
-          sed -i '' 's|</head>|<script src="app/ios-agent.js" defer></script></head>|' "$TEST_APP"/public/*.html
+          sed -i '' -e 's|</head>|<script src="app/ios-agent.js" defer></script></head>|' -e "s|default-src 'self'|default-src 'self' http://127.0.0.1:4799|" "$TEST_APP"/public/*.html
           grep -c ios-agent "$TEST_APP"/public/*.html
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "$TEST_APP/Info.plist"
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app

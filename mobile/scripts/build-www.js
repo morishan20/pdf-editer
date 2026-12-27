@@ -90,7 +90,9 @@ function replaceOrFail(html, page, [from, to]) {
   return typeof from === "string" ? html.split(from).join(to) : html.replace(from, () => to);
 }
 
-const HEAD = (key) => `<script src="app/capacitor.js"></script><script src="app/app.js" data-tool="${key}"></script>`;
+// The phone app may load nothing from the internet: every file has to come from inside it
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor: blob: data: 'unsafe-inline' 'unsafe-eval'">`;
+const HEAD = (key) => `${CSP}<script src="app/capacitor.js"></script><script src="app/app.js" data-tool="${key}"></script>`;
 const CSS = '<link rel="stylesheet" href="app/app.css"><link rel="expect" href="#mReady" blocking="render">';
 
 function toolPage(t) {
@@ -137,6 +139,13 @@ if (IOS) {
   fs.writeFileSync(path.join(to, "ffmpeg-core.wasm.part1"), wasm.subarray(0, wasm.length >> 1));
   fs.writeFileSync(path.join(to, "ffmpeg-core.wasm.part2"), wasm.subarray(wasm.length >> 1));
   fs.rmSync(path.join(out, "vendor", "heic2any.min.js"));
+  // List only the parts the iPhone app has
+  const list = path.join(out, "vendor", "LICENSES.md"), texts = path.join(out, "vendor", "LICENSE-texts.txt");
+  const rows = fs.readFileSync(list, "utf8").split("\n").filter((l) => !/Not in the iPhone app|\| @ffmpeg\/core/.test(l)).join("\n");
+  const own = fs.readFileSync(texts, "utf8").split(/(?=^===== )/m).filter((t) => !/^=====.*\[not in the iPhone app\]/.test(t)).join("");
+  if (/x264|heic2any/.test(rows + own)) throw new Error("The iPhone licence list still names parts that app doesn't have.");
+  fs.writeFileSync(list, rows);
+  fs.writeFileSync(texts, own);
 }
 fs.cpSync(app, path.join(out, "app"), { recursive: true });
 fs.copyFileSync(path.join(path.dirname(require.resolve("@capacitor/core/package.json")), "dist", "capacitor.js"), path.join(out, "app", "capacitor.js"));

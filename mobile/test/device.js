@@ -69,7 +69,7 @@ const HELP = `
   const $ = (s) => document.querySelector(s);
   const until = async (what, f, ms = 170000) => { const t = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t > ms) throw new Error("waited too long for " + what + ($("#toast") ? " (message: " + $("#toast").textContent + ")" : "") + " " + [...document.querySelectorAll(".bad")].map((e) => e.textContent.trim()).join(" ")); await new Promise((r) => setTimeout(r, 200)); } };
   const shown = (s) => { const e = $(s); return e && e.checkVisibility() && e; };
-  const saved = async () => { const h = await until("the save to finish", () => $("#mShare") || [...document.querySelectorAll("dialog[open] h2")].find((e) => /Not saved/.test(e.textContent))); if (h.id !== "mShare") throw new Error(h.parentElement.textContent); const n = $("dialog[open] .m-name").textContent; $("dialog[open] [data-close]").click(); return n; };
+  const saved = async () => { const h = await until("the save to finish", () => $("#mShare") || [...document.querySelectorAll("dialog[open] h2")].find((e) => /Not saved/.test(e.textContent))); if (h.id !== "mShare") throw new Error(h.parentElement.textContent); const s = $("dialog[open]"), gap = s.getBoundingClientRect().bottom - s.lastElementChild.getBoundingClientRect().bottom, b = h.offsetHeight; if (b > 90 || gap > 90) throw new Error("the Saved sheet is stretched: button " + b + " px, gap " + gap + " px"); const n = $("dialog[open] .m-name").textContent; $("dialog[open] [data-close]").click(); return n; };
 `;
 const CONVERT = (pick) => `$("#sampleBtn").click(); await until("the sample", () => shown(".has-files #go")); await new Promise((r) => setTimeout(r, 800)); ${pick || ""}
   $("#go").click(); await until("the conversion", () => shown("#mSave")); $("#mSave").click(); return saved();`;
@@ -101,8 +101,9 @@ const STEPS = [
     await app.shot(name.replace(/\W+/g, "-")).catch((e) => console.log("     (no picture: " + e.message.slice(0, 100) + ")"));
   };
   // The way a person gets there: the back arrow (leaving unsaved changes when asked), then the card on the home screen
+  const home = () => open("index.html", `const x = shown("dialog[open] [data-close]"); if (x) x.click(); const b = [...document.querySelectorAll("[data-back]")].find((e) => e.checkVisibility()); if (b) { b.click(); setTimeout(() => $("#mYes") && $("#mYes").click(), 400); }`);
   const go = async (url) => {
-    await open("index.html", `const x = shown("dialog[open] [data-close]"); if (x) x.click(); const b = [...document.querySelectorAll("[data-back]")].find((e) => e.checkVisibility()); if (b) { b.click(); setTimeout(() => $("#mYes") && $("#mYes").click(), 400); }`);
+    await home();
     await open(url, `$('a[href="${url}"]').click();`);
   };
   const open = async (url, tap) => {
@@ -129,6 +130,11 @@ const STEPS = [
       return `${file}, ${Math.round(got.size / 1024)} KB`;
     });
   }
+  await check("settings sheet", async () => {
+    await home();
+    await app.run(`document.querySelector("#settingsBtn").click(); return 1;`); await sleep(1000);
+    return app.run(`const s = document.querySelector("#settings"), gap = s.getBoundingClientRect().bottom - s.lastElementChild.getBoundingClientRect().bottom; if (!s.open || gap > 90) throw new Error("stretched by " + gap); return s.offsetHeight + " px";`);
+  });
   await check("saved list", async () => { await go("saved.html"); return app.run(`${HELP} await until("the files", () => document.querySelectorAll(".m-file").length >= 8, 15000); return document.querySelectorAll(".m-file").length + " files";`); });
   await check("nothing came from the internet", () => app.run(`const out = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => !n.startsWith(location.origin) && !n.startsWith("http://127.0.0.1:4799/") && !/^(blob|data):/.test(n)); if (out.length) throw new Error(out.join()); return location.origin;`));
   await check("share sheet", async () => {

@@ -508,7 +508,7 @@
       btn.disabled = true;
       try {
         const r = await fetch(url);
-        if (!r.ok) throw new Error(r.status);
+        if (!r.ok && r.status) throw new Error(r.status); // the iPhone app answers sound files with no status at all
         const file = new File([await r.blob()], name, { type });
         // a file input: hand it the file as if it had been picked, so the page's own code runs
         if (onFiles instanceof HTMLInputElement) {

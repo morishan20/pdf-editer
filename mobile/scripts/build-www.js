@@ -78,6 +78,8 @@ if (IOS) {
   // H.264 comes from OpenH264. It has no quality setting like x264's crf, so the quality is a fixed quantizer.
   TEXT["video.html"].push(
     ['"-c:v", "libx264", "-preset", "veryfast", ...(rate || ["-crf", String(CRF[o.quality])])', '"-c:v", "libopenh264", "-profile:v", "high", "-slices", "1", "-g", "250", ...(rate ? [...rate, "-rc_mode", "bitrate"] : ["-rc_mode", "quality", "-b:v", "60M", "-qmin", String(CRF[o.quality] + 2), "-qmax", String(CRF[o.quality] + 2)])']);
+  // iPhones show a black box instead of the first frame unless told where to start
+  TEXT["video.html"].push(["media.src = it.url;", 'media.src = it.url + (media.tagName === "VIDEO" ? "#t=0.001" : "");']);
   // iPhones read HEIC themselves, so the HEIC decoder stays out
   TEXT["image.html"].push([/await loadScript\("vendor\/heic2any\.min\.js"\);\s*const r = await heic2any\(\{ blob: file, toType: "image\/png" \}\);\s*blob = it\.decoded = Array\.isArray\(r\) \? r\[0\] : r;/, 'throw new Error("not a photo this iPhone can read");']);
 }

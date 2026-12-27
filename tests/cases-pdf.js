@@ -87,6 +87,7 @@ add("pdf draw, shape, highlight, white-out save", async (env) => {
 
 add("pdf page actions: rotate, duplicate, delete, blank, reorder", async (env) => {
   const page = await openPdf(env);
+  if (env.target === "mobile") await page.click(".tools .tool:first-child"); // page actions are under Pages
   await page.click("#rotR");
   await page.click("#dupPage");
   await page.click("#addBlank");

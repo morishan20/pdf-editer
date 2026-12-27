@@ -1,0 +1,129 @@
+name: Phone apps
+
+# Builds the Android and iPhone apps and uses every tool on an emulator and a simulator.
+# - Every push to main (and the "Run workflow" button) builds them and attaches them to the run.
+# - Creating a release with a tag like mobile-v1.0.0 also attaches the Android app to it. That needs the
+#   signing key in the repository's secrets: ANDROID_KEYSTORE (base64) and ANDROID_KEYSTORE_PASSWORD.
+on:
+  push:
+    branches: [main]
+    tags: ["mobile-v*"]
+  pull_request:
+    paths: ["mobile/**", "assets/**", "*.html", "tests/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      APP_BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run www && npx cap sync android
+
+      - name: Use the tag as the app version
+        if: startsWith(github.ref, 'refs/tags/mobile-v')
+        run: echo "APP_VERSION=${GITHUB_REF_NAME#mobile-v}" >> "$GITHUB_ENV"
+
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ]; then echo "No signing key in the secrets: this build is for testing only."; exit 0; fi
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          cd android
+          ./gradlew assembleRelease --console=plain
+          mv app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/My-Tools-android.apk"
+          # The same build again, but with web debugging on so the test can look inside it
+          sed -i 's/"android": {/"android": { "webContentsDebuggingEnabled": true,/' app/src/main/assets/capacitor.config.json
+          grep -q webContentsDebuggingEnabled app/src/main/assets/capacitor.config.json
+          ./gradlew assembleRelease --console=plain
+
+      - uses: actions/upload-artifact@v4
+        with: { name: my-tools-android, path: "${{ runner.temp }}/My-Tools-android.apk", if-no-files-found: error }
+
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: npm install --no-save playwright-core@1.56.0
+      - name: Use every tool on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          working-directory: mobile
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            SHOTS=shots node test/device.js android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-pictures, path: mobile/shots }
+
+      - name: Publish on the Releases page
+        if: startsWith(github.ref, 'refs/tags/mobile-v') && env.ANDROID_KEYSTORE_FILE != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ runner.temp }}/My-Tools-android.apk
+
+  iphone:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run www && npx cap sync ios
+      - name: Newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
+
+      - name: Build for the simulator
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Build for iPhones, unsigned
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} -quiet
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/ && zip -qry My-Tools-iphone-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: my-tools-iphone-unsigned, path: mobile/My-Tools-iphone-unsigned.ipa, if-no-files-found: error }
+
+      - name: Use every tool on an iPhone simulator
+        run: |
+          npm install --no-save webdriverio@9
+          npm install -g appium@3 && appium driver install xcuitest
+          node -e '
+            const { devices } = JSON.parse(require("child_process").execSync("xcrun simctl list devices available --json"));
+            const [os, list] = Object.entries(devices).filter(([k, v]) => /iOS/.test(k) && v.some((d) => /^iPhone/.test(d.name))).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).pop();
+            console.log("DEVICE=" + list.find((d) => /^iPhone/.test(d.name)).name + "\nIOS_VERSION=" + os.match(/iOS-(.*)/)[1].replace("-", "."));' | tee -a "$GITHUB_ENV" > sim.env
+          export "$(sed -n 1p sim.env)" "$(sed -n 2p sim.env)"
+          appium --log-level warn > appium.log 2>&1 &
+          sleep 8
+          APP="$PWD/build/Build/Products/Debug-iphonesimulator/App.app" SHOTS=shots node test/device.js ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-pictures
+          path: |
+            mobile/shots
+            mobile/appium.log

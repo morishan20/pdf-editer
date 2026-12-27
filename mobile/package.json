@@ -1,0 +1,25 @@
+{
+  "name": "my-tools-mobile",
+  "version": "1.0.0",
+  "description": "My Tools as an app for iPhone and Android: PDF editor, converters and audio editor, all offline.",
+  "author": "morishan",
+  "license": "GPL-2.0-or-later",
+  "private": true,
+  "scripts": {
+    "www": "node scripts/build-www.js",
+    "sync": "npm run www && cap sync",
+    "android": "npm run sync && cd android && ./gradlew assembleDebug",
+    "ios": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
+}

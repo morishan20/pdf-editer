@@ -18,6 +18,7 @@
 | fonts/word/carlito-*.woff2, fonts/word/caladea-*.woff2 | Carlito and Caladea fonts (via @fontsource 5.3.1) | 5.3.1 | SIL Open Font License 1.1, see fonts/word/LICENSE-*.txt |
 | heic2any.min.js | heic2any (includes libheif) | 0.0.4 | MIT; libheif LGPL-3.0 |
 | fonts/ui/*.woff2, fonts/ui/fonts.css (the site's interface fonts) | Anton 5.3.1, Inter (variable) 5.3.2, JetBrains Mono 5.3.1 (via @fontsource) | see Project | SIL Open Font License 1.1, see fonts/ui/LICENSE-*.txt |
+| @capacitor/core, app, filesystem, share (phone app only, added by `mobile/scripts/build-www.js` and the app builds) | Capacitor (Ionic) | 9.x | MIT |
 
 Note: raw control characters inside string literals in the minified JavaScript files were rewritten as
 equivalent `\xNN` escape sequences so the files are plain text. Behaviour is unchanged.

@@ -125,9 +125,8 @@ add("audio-editor split into 3 parts", async (env) => {
   await confirmDialog(page, "splitDlg", { splitCount: 3 });
   await setFields(page, { exFmt: "mp3" });
   await press(page, "partsBtn");
-  const [z] = await page.takeDownloads(1, 120000);
-  const list = H.zipList(z.file);
-  expect(list.length === 3, "zip: " + list.join(", "));
+  const list = await H.savedSet(env, page, 3);
+  expect(list.length === 3, "parts: " + list.join(", "));
 });
 
 // "Leave with unsaved changes?" only when there is something unsaved

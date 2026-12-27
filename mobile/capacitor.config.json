@@ -1,0 +1,9 @@
+{
+  "appId": "com.morishan.mytools",
+  "appName": "My Tools",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "minWebViewVersion": 111 },
+  "ios": { "contentInset": "never" },
+  "plugins": { "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover" } }
+}

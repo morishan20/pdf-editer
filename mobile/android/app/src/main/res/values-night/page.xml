@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What shows behind the app before a page draws: the same white or black the app uses -->
+    <color name="page">#0C0C0D</color>
+</resources>

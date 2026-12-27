@@ -2938,6 +2938,8 @@
         return false;
       }
     }
+    // The phone app writes the file to the phone itself (mobile/app/app.js)
+    if (window.myToolsApp) return window.myToolsApp.save(filename, blob);
     // In the desktop app a Save window opens; only count it as saved once the file is written
     const desk = window.myToolsDesktop && window.myToolsDesktop.waitForDownload ? window.myToolsDesktop.waitForDownload(filename) : null;
     const a = document.createElement("a");

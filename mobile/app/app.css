@@ -44,7 +44,7 @@ svg.i { stroke-width: 2; }
 .m-ib { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; flex: none; }
 .m-hero { margin: 0; font: 400 clamp(60px, 21.5vw, 104px)/1.02 var(--display); letter-spacing: 0; text-transform: none; text-wrap: initial; }
 .m-sub { margin: 14px 0 0; font-size: 17px; max-width: 30ch; }
-.m-small { margin: 0; font-size: 14px; color: var(--muted); }
+.m-small { margin: 0; font-size: 14px; color: var(--muted); } .m-small a { color: inherit; } .m-lic .m-small + .m-small { margin-top: 10px; }
 
 /* Home: a deck of colour, edge to edge */
 .m-home { height: 100dvh; min-height: 560px; }

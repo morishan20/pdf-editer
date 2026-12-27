@@ -209,6 +209,7 @@ for (const mode of ["edit", "exact"]) {
 // Each page opens without errors, uses the fonts that come with the site, and fetches nothing from other sites
 for (const url of ["index.html", "pdf.html", "video.html", "audio-editor.html", "audio-converter.html", "image.html", "pdf-to-word.html", "privacy.html", "support.html"]) {
   add(`page ${url} opens with its own fonts`, async (env) => {
+    if (env.target === "mobile" && /privacy|support/.test(url)) return; // website only: the phone app links to them
     const page = await env.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));

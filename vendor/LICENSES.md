@@ -21,5 +21,7 @@
 | fonts/ui/*.woff2, fonts/ui/fonts.css (the site's interface fonts) | Anton 5.3.1, Inter (variable) 5.3.2, JetBrains Mono 5.3.1 (via @fontsource) | see Project | SIL Open Font License 1.1, see fonts/ui/LICENSE-*.txt |
 | @capacitor/core, app, filesystem, share (phone app only, added by `mobile/scripts/build-www.js` and the app builds) | Capacitor (Ionic) | 9.x | MIT |
 
+The full licence texts are in LICENSE-texts.txt. My Tools' own source is at https://github.com/morishan20/pdf-editer
+
 Note: raw control characters inside string literals in the minified JavaScript files were rewritten as
 equivalent `\xNN` escape sequences so the files are plain text. Behaviour is unchanged.

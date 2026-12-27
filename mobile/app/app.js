@@ -185,7 +185,7 @@
     const mark = () => $$("[data-look]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.look === look()));
     $("#settingsBtn").onclick = () => { mark(); set.showModal(); };
     $$("[data-look]").forEach((b) => { b.onclick = () => { store.set("app-look", b.dataset.look); applyLook(); mark(); }; });
-    $(".m-lic", set).addEventListener("toggle", async () => { const p = $("#licText"); if (!p.textContent) p.textContent = await (await fetch("vendor/LICENSES.md")).text(); });
+    $(".m-lic", set).addEventListener("toggle", async () => { const p = $("#licText"); if (!p.textContent) p.textContent = (await Promise.all(["LICENSES.md", "LICENSE-texts.txt"].map(async (f) => (await fetch("vendor/" + f)).text()))).join("\n\n"); });
   }
 
   const KIND = { pdf: "pdf", docx: "word", mp4: "video", webm: "video", mov: "video", mkv: "video", avi: "video", gif: "video", jpg: "image", png: "image", webp: "image", avif: "image", zip: "image" };

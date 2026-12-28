@@ -3,8 +3,12 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
     <group android:translateX="128" android:translateY="128">
-        <path android:fillColor="#FFFFFF" android:pathData="M68 382V244A114 114 0 0 1 296 244H216A34 34 0 0 0 148 244V382Z"/>
-        <path android:fillColor="#FFFFFF" android:pathData="M444 382V244A114 114 0 0 0 256 157.282L232 244H296A34 34 0 0 1 364 244V382Z"/>
-        <path android:fillColor="#FFFFFF" android:pathData="M216 382V244A114 114 0 0 1 256 157.282A114 114 0 0 1 296 244V382Z"/>
+        <group android:rotation="-90" android:pivotX="134" android:pivotY="350">
+            <path android:fillColor="#FFFFFF" android:fillAlpha="0.45" android:pathData="M134 312H306A76 76 0 0 1 382 388H134Z"/>
+        </group>
+        <group android:rotation="-43" android:pivotX="134" android:pivotY="350">
+            <path android:fillColor="#FFFFFF" android:fillAlpha="0.7" android:pathData="M134 312H358A76 76 0 0 1 434 388H134Z"/>
+        </group>
+        <path android:fillColor="#FFFFFF" android:pathData="M134 300H378A50 50 0 0 1 378 400H134A50 50 0 0 1 134 300Z"/>
     </group>
 </vector>
